@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+
+import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, XCircle } from "lucide-react";
 import {
   Accordion,
@@ -9,26 +10,47 @@ import {
 } from "@/components/ui/accordion";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DemoBadge, PageHeading, StatePanel } from "@/components/study/shared";
-import { questionTypeLabel, resultReviewItems } from "@/fixtures/study-demo";
+import type { AnswerSelection, Question } from "@/domain/study";
+import { questionTypeLabel } from "@/fixtures/study-demo";
+import { useStudyStore } from "@/stores/study-store";
 
-export function AnswerReviewScreen() {
-  const [filter, setFilter] = useState("all");
-  const items = resultReviewItems.filter(
-    (item) => filter === "all" || (filter === "correct" ? item.correct : !item.correct),
-  );
+type Filter = "all" | "correct" | "incorrect";
+
+export function AnswerReviewScreen({ resultId }: { resultId: string }) {
+  const [filter, setFilter] = useState<Filter>("all");
+  const attempt = useStudyStore((state) => state.attempts[resultId]);
+  const ensureAttempt = useStudyStore((state) => state.ensureAttempt);
+  useEffect(() => {
+    if (!attempt) void ensureAttempt(resultId);
+  }, [attempt, ensureAttempt, resultId]);
+
+  const items = useMemo(() => {
+    if (!attempt) return [];
+    return attempt.questions
+      .map((question) => ({ question, answer: attempt.answers[question.id] }))
+      .filter((item) => item.answer)
+      .filter((item) =>
+        filter === "all" ? true : filter === "correct" ? item.answer.correct : !item.answer.correct,
+      );
+  }, [attempt, filter]);
+  const correct = attempt
+    ? Object.values(attempt.answers).filter((answer) => answer.correct).length
+    : 0;
+  const incorrect = attempt ? Object.keys(attempt.answers).length - correct : 0;
+
   return (
     <div>
       <PageHeading
         eyebrow="Answer review"
         title="Learn from every choice"
-        description="Compare the sample answer, correct answer, explanation, and source reference."
+        description="Compare your locked answer, the correct answer, explanation, and source reference."
         actions={<DemoBadge />}
       />
-      <Tabs value={filter} onValueChange={setFilter}>
+      <Tabs value={filter} onValueChange={(value) => setFilter(value as Filter)}>
         <TabsList className="mb-5">
-          <TabsTrigger value="all">All 50</TabsTrigger>
-          <TabsTrigger value="correct">Correct 42</TabsTrigger>
-          <TabsTrigger value="incorrect">Incorrect 8</TabsTrigger>
+          <TabsTrigger value="all">All {attempt?.questions.length ?? 0}</TabsTrigger>
+          <TabsTrigger value="correct">Correct {correct}</TabsTrigger>
+          <TabsTrigger value="incorrect">Incorrect {incorrect}</TabsTrigger>
         </TabsList>
       </Tabs>
       {items.length ? (
@@ -37,7 +59,7 @@ export function AnswerReviewScreen() {
             <AccordionItem key={item.question.id} value={item.question.id}>
               <AccordionTrigger>
                 <span className="flex w-full items-center gap-3 pr-3 text-left">
-                  {item.correct ? (
+                  {item.answer.correct ? (
                     <CheckCircle2 className="size-5 shrink-0 text-success-ink" />
                   ) : (
                     <XCircle className="size-5 shrink-0 text-error-ink" />
@@ -55,13 +77,14 @@ export function AnswerReviewScreen() {
               <AccordionContent>
                 <div className="space-y-3 pl-8">
                   <div
-                    className={`rounded-xl p-3 text-sm ${item.correct ? "bg-sage-soft text-success-ink" : "bg-error-soft text-error-ink"}`}
+                    className={`rounded-xl p-3 text-sm ${item.answer.correct ? "bg-sage-soft text-success-ink" : "bg-error-soft text-error-ink"}`}
                   >
-                    <strong>Your answer:</strong> {item.userAnswer}
+                    <strong>Your answer:</strong>{" "}
+                    {formatSelection(item.question, item.answer.selection)}
                   </div>
-                  {!item.correct ? (
+                  {!item.answer.correct ? (
                     <div className="rounded-xl bg-sage-soft p-3 text-sm text-success-ink">
-                      <strong>Correct answer:</strong> {item.correctAnswer}
+                      <strong>Correct answer:</strong> {formatCorrectAnswer(item.question)}
                     </div>
                   ) : null}
                   <p className="text-sm leading-6">{item.question.explanation}</p>
@@ -78,10 +101,55 @@ export function AnswerReviewScreen() {
         </Accordion>
       ) : (
         <StatePanel
-          title="No answers in this filter"
-          description="The deterministic fixture has no items for this state."
+          title={attempt ? "No answers in this filter" : "Loading answer review"}
+          description={
+            attempt
+              ? "Choose another filter to review the committed answers."
+              : "The in-memory frontend repository is preparing this attempt."
+          }
         />
       )}
     </div>
   );
+}
+
+function formatSelection(question: Question, selection: AnswerSelection) {
+  if (question.type === "matching" && typeof selection === "object" && !Array.isArray(selection)) {
+    return question.terms
+      .map((term) => {
+        const definition = question.definitions.find((item) => item.id === selection[term.id]);
+        return `${term.label} → ${definition?.label ?? "No match"}`;
+      })
+      .join(", ");
+  }
+  if (question.type === "multi_select" && Array.isArray(selection)) {
+    return question.options
+      .filter((option) => selection.includes(option.id))
+      .map((option) => option.label)
+      .join(", ");
+  }
+  if (typeof selection === "string" && question.type !== "matching") {
+    return question.options.find((option) => option.id === selection)?.label ?? selection;
+  }
+  return "No answer";
+}
+
+function formatCorrectAnswer(question: Question) {
+  if (question.type === "matching") {
+    return question.terms
+      .map((term) => {
+        const definition = question.definitions.find(
+          (item) => item.id === question.correctPairs[term.id],
+        );
+        return `${term.label} → ${definition?.label}`;
+      })
+      .join(", ");
+  }
+  if (question.type === "multi_select") {
+    return question.options
+      .filter((option) => question.correctOptionIds.includes(option.id))
+      .map((option) => option.label)
+      .join(", ");
+  }
+  return question.options.find((option) => option.id === question.correctOptionId)?.label ?? "";
 }

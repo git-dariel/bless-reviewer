@@ -14,7 +14,7 @@ Dependency: owner-created Next.js + Tailwind project. All tasks pending. No real
 - [x] P0 History, settings, offline manager, storage, backup and install guidance screens; mock statuses clearly labeled and unavailable actions explained.
 - [x] P0 Empty, loading, error, unsupported and storage-full states; keyboard, screen reader semantics and touch targets.
 - [x] P0 Run lint/typecheck/build and available UI tests; inspect screenshots in portrait/landscape and phone/desktop; report actual evidence, no fake iPad testing.
-- [ ] P0 Owner reviews complete UI before phase 02. Record feedback and approval.
+- [x] P0 Owner reviews complete UI before phase 02. Record feedback and approval.
 
 ## Evidence log
 
@@ -28,5 +28,5 @@ Dependency: owner-created Next.js + Tailwind project. All tasks pending. No real
 - Responsive evidence: exact DOM viewport metrics reported no document overflow at 390x844, 820x1180, 1180x820 or 1440x900 after fixing the phone reviewer-row overflow. Captures: `artifacts/ui-review/390x844-home.png`, `artifacts/ui-review/820x1180-configure.png`, `artifacts/ui-review/1180x820-quiz.png`, `artifacts/ui-review/1440x900-results.png`.
 - State coverage: global loading and error boundaries; searchable empty state; processing/generation retry states; unsupported offline model state; interactive storage-full warning; disabled backup/install/download actions with explanations.
 - Limitation: Windows computer-use automation was unavailable (native pipe and browser inventory absent), so screenshot and interaction checks used local headless Chrome/CDP. These are desktop browser emulations, not physical iPad or iPadOS Safari testing.
-- BLOCKED pending owner action: the owner review/approval item remains unchecked. Do not begin phase 02 until feedback and approval are recorded.
+- Owner approval recorded on 2026-12-12; Phase 02 was authorized in the follow-up implementation request.
 - Formatting tooling update: added Prettier 3.10.2 with `pnpm format` and `pnpm format:check`; formatted the phase-01 source and verified formatting, lint, TypeScript, and production build successfully.

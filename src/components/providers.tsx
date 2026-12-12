@@ -1,5 +1,11 @@
 "use client";
+import { useEffect } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useStudyStore } from "@/stores/study-store";
 export function Providers({ children }: { children: React.ReactNode }) {
+  const initialize = useStudyStore((state) => state.initialize);
+  useEffect(() => {
+    void initialize();
+  }, [initialize]);
   return <TooltipProvider>{children}</TooltipProvider>;
 }

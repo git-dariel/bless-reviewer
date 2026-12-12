@@ -1,4 +1,5 @@
 "use client";
+
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,42 +27,80 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { DemoBadge, PageHeading } from "@/components/study/shared";
+import { reviewerConfigSchema } from "@/domain/schemas";
+import type { Difficulty, GenerationMode, QuestionType, ReviewerConfig } from "@/domain/study";
 import { cn } from "@/lib/utils";
+import { useStudyStore } from "@/stores/study-store";
 
 const presets = [10, 20, 30, 50, 100];
-const types = [
+const types: Array<{ id: QuestionType; label: string; icon: typeof ListChecks }> = [
   { id: "mcq", label: "Multiple choice", icon: ListChecks },
-  { id: "multi", label: "Enumeration", icon: Check },
+  { id: "multi_select", label: "Enumeration", icon: Check },
   { id: "matching", label: "Matching", icon: Network },
-  { id: "tf", label: "True or false", icon: ToggleLeft },
+  { id: "true_false", label: "True or false", icon: ToggleLeft },
 ];
+
 export function ConfigureReviewerScreen() {
   const router = useRouter();
-  const [count, setCount] = useState(50);
+  const savedConfig = useStudyStore((state) => state.config);
+  const saveConfig = useStudyStore((state) => state.saveConfig);
+  const [count, setCount] = useState(savedConfig.questionCount);
   const [custom, setCustom] = useState("");
-  const [selectedTypes, setSelectedTypes] = useState(types.map((type) => type.id));
-  const [difficulty, setDifficulty] = useState("mixed");
-  const [mode, setMode] = useState("smart");
+  const [selectedTypes, setSelectedTypes] = useState<QuestionType[]>(savedConfig.questionTypes);
+  const [difficulty, setDifficulty] = useState<Difficulty>(savedConfig.difficulty);
+  const [mode, setMode] = useState<GenerationMode>(savedConfig.mode);
   const [consent, setConsent] = useState(false);
-  const valid = count >= 1 && count <= 100 && selectedTypes.length > 0;
-  function toggleType(id: string) {
-    setSelectedTypes(
-      selectedTypes.includes(id)
-        ? selectedTypes.filter((item) => item !== id)
-        : [...selectedTypes, id],
+  const [submitted, setSubmitted] = useState(false);
+
+  const draft: ReviewerConfig = {
+    questionCount: count,
+    questionTypes: selectedTypes,
+    difficulty,
+    mode,
+    onlineConsent: mode !== "online",
+  };
+  const validation = reviewerConfigSchema.safeParse({ ...draft, onlineConsent: true });
+  const countError = count < 1 || count > 100 ? "Enter a whole number from 1 to 100" : undefined;
+  const typeError = selectedTypes.length === 0 ? "Select at least one question type" : undefined;
+
+  function toggleType(id: QuestionType) {
+    setSubmitted(true);
+    setSelectedTypes((current) =>
+      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
     );
   }
+
   function setCustomCount(value: string) {
+    setSubmitted(true);
     setCustom(value);
     const parsed = Number(value);
     setCount(Number.isInteger(parsed) ? parsed : 0);
   }
+
+  function requestGeneration() {
+    setSubmitted(true);
+    if (!validation.success) return;
+    if (mode === "online") {
+      setConsent(true);
+      return;
+    }
+    saveConfig(draft);
+    router.push("/reviewers/generating");
+  }
+
+  function grantConsent() {
+    const consented = reviewerConfigSchema.parse({ ...draft, onlineConsent: true });
+    saveConfig(consented);
+    setConsent(false);
+    router.push("/reviewers/generating");
+  }
+
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeading
         eyebrow="Step 3 of 3"
         title="Shape your reviewer"
-        description="Choose the sample quiz mix. Generation remains a deterministic UI preview in this phase."
+        description="Choose the sample quiz mix. The frontend validates this configuration before a replaceable adapter receives it."
         actions={<DemoBadge />}
       />
       <div className="space-y-6">
@@ -93,20 +132,23 @@ export function ConfigureReviewerScreen() {
                 inputMode="numeric"
                 placeholder="Custom"
                 aria-label="Custom question count"
+                aria-invalid={Boolean(submitted && countError)}
+                aria-describedby={submitted && countError ? "count-error" : undefined}
                 className="h-12"
               />
             </div>
-            {!valid && count !== 0 ? (
-              <p role="alert" className="mt-3 text-sm font-bold text-error-ink">
-                Enter 1–100 and select at least one question type.
+            {submitted && countError ? (
+              <p id="count-error" role="alert" className="mt-3 text-sm font-bold text-error-ink">
+                {countError}
               </p>
             ) : null}
             <p className="mt-4 rounded-xl bg-blush p-3 text-sm text-pink-ink">
               <strong>Source estimate:</strong> about 40–60 grounded questions. The final count may
-              be lower; this demo never promises fabricated items.
+              be lower; the adapter will never pad the requested count with invented items.
             </p>
           </CardContent>
         </Card>
+
         <Card>
           <CardHeader>
             <CardTitle>Question types</CardTitle>
@@ -119,7 +161,7 @@ export function ConfigureReviewerScreen() {
             >
               Select mixed (recommended)
             </button>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2" aria-describedby="type-error">
               {types.map((type) => {
                 const Icon = type.icon;
                 const active = selectedTypes.includes(type.id);
@@ -145,16 +187,26 @@ export function ConfigureReviewerScreen() {
                 );
               })}
             </div>
+            {submitted && typeError ? (
+              <p id="type-error" role="alert" className="mt-3 text-sm font-bold text-error-ink">
+                {typeError}
+              </p>
+            ) : null}
           </CardContent>
         </Card>
+
         <div className="grid gap-6 md:grid-cols-2">
           <Card>
             <CardHeader>
               <CardTitle>Difficulty</CardTitle>
             </CardHeader>
             <CardContent>
-              <RadioGroup value={difficulty} onValueChange={setDifficulty} className="space-y-2">
-                {["mixed", "easy", "medium", "hard"].map((item) => (
+              <RadioGroup
+                value={difficulty}
+                onValueChange={(value) => setDifficulty(value as Difficulty)}
+                className="space-y-2"
+              >
+                {(["mixed", "easy", "medium", "hard"] as Difficulty[]).map((item) => (
                   <Label
                     key={item}
                     className="flex min-h-11 items-center gap-3 rounded-xl border px-3 capitalize"
@@ -171,14 +223,18 @@ export function ConfigureReviewerScreen() {
               <CardTitle>Generation mode</CardTitle>
             </CardHeader>
             <CardContent>
-              <RadioGroup value={mode} onValueChange={setMode} className="space-y-2">
+              <RadioGroup
+                value={mode}
+                onValueChange={(value) => setMode(value as GenerationMode)}
+                className="space-y-2"
+              >
                 <Label className="flex min-h-16 items-center gap-3 rounded-xl border px-3">
                   <RadioGroupItem value="smart" />
                   <Laptop className="size-5 text-pink-ink" />
                   <span>
                     <span className="block font-bold">Smart mode</span>
                     <span className="text-xs text-muted-foreground">
-                      Recommends local first when available later
+                      Uses the mock adapter now; local readiness is evaluated later
                     </span>
                   </span>
                 </Label>
@@ -188,7 +244,7 @@ export function ConfigureReviewerScreen() {
                   <span>
                     <span className="block font-bold">Online preview</span>
                     <span className="text-xs text-muted-foreground">
-                      Requires per-job consent in a future phase
+                      Requires explicit consent for this job; no data is sent
                     </span>
                   </span>
                 </Label>
@@ -197,43 +253,39 @@ export function ConfigureReviewerScreen() {
           </Card>
         </div>
       </div>
+
       <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <Button variant="outline" asChild>
           <Link href="/modules/networking-fundamentals">Back</Link>
         </Button>
-        <Button
-          size="lg"
-          disabled={!valid}
-          onClick={() =>
-            mode === "online" ? setConsent(true) : router.push("/reviewers/generating")
-          }
-        >
+        <Button size="lg" disabled={!validation.success} onClick={requestGeneration}>
           <Sparkles /> Generate sample reviewer
         </Button>
       </div>
+
       <Dialog open={consent} onOpenChange={setConsent}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Online consent preview</DialogTitle>
+            <DialogTitle>Consent for this online preview job</DialogTitle>
             <DialogDescription>
-              A future online job would list the provider, exact excerpts, retention details, and
-              cost protections before anything leaves this device.
+              A future adapter would send bounded extracted excerpts to a named provider. Provider,
+              exact data scope, retention, and cost controls must be shown again when that adapter
+              exists.
             </DialogDescription>
           </DialogHeader>
           <div className="rounded-xl bg-muted p-4 text-sm">
-            <p className="font-bold">Nothing will be transmitted now.</p>
+            <p className="font-bold">Nothing will be transmitted in Phase 02.</p>
             <p className="mt-1 text-muted-foreground">
-              This dialog demonstrates informed per-job consent only.
+              Consent is stored only on this in-memory mock job and is never a silent global
+              fallback.
             </p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConsent(false)}>
               Cancel
             </Button>
-            <Button asChild>
-              <Link href="/reviewers/generating">
-                <BookCheck /> Continue to mock progress
-              </Link>
+            <Button onClick={grantConsent}>
+              <BookCheck /> I consent for this mock job
             </Button>
           </DialogFooter>
         </DialogContent>

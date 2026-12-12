@@ -1,7 +1,19 @@
 "use client";
+
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { BookOpen, FilePlus2, MoreHorizontal, Pencil, Search, Trash2 } from "lucide-react";
+import { DemoBadge, PageHeading, StatePanel } from "@/components/study/shared";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -20,23 +32,52 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DemoBadge, PageHeading, StatePanel } from "@/components/study/shared";
-import { demoModule, demoReviewers } from "@/fixtures/study-demo";
+import { moduleNameSchema } from "@/domain/schemas";
+import { useStudyStore } from "@/stores/study-store";
 
 export function LibraryScreen() {
+  const modules = useStudyStore((state) => state.modules);
+  const allReviewers = useStudyStore((state) => state.reviewers);
+  const busy = useStudyStore((state) => state.busy);
+  const renameModule = useStudyStore((state) => state.renameModule);
+  const deleteModule = useStudyStore((state) => state.deleteModule);
   const [query, setQuery] = useState("");
-  const [renameOpen, setRenameOpen] = useState(false);
-  const [name, setName] = useState<string>(demoModule.title);
-  const reviewers = useMemo(
-    () => demoReviewers.filter((item) => item.title.toLowerCase().includes(query.toLowerCase())),
-    [query],
+  const [renameId, setRenameId] = useState<string>();
+  const [deleteId, setDeleteId] = useState<string>();
+  const [name, setName] = useState("");
+  const parsedName = moduleNameSchema.safeParse(name);
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredModules = useMemo(
+    () =>
+      modules.filter(
+        (item) =>
+          item.title.toLowerCase().includes(normalizedQuery) ||
+          item.description.toLowerCase().includes(normalizedQuery),
+      ),
+    [modules, normalizedQuery],
   );
+  const reviewers = useMemo(
+    () => allReviewers.filter((item) => item.title.toLowerCase().includes(normalizedQuery)),
+    [allReviewers, normalizedQuery],
+  );
+
+  function openRename(id: string, currentName: string) {
+    setRenameId(id);
+    setName(currentName);
+  }
+
+  async function saveName() {
+    if (!renameId || !parsedName.success) return;
+    await renameModule(renameId, parsedName.data);
+    setRenameId(undefined);
+  }
+
   return (
     <div>
       <PageHeading
         eyebrow="Your study space"
         title="Library"
-        description="Browse sample modules and reviewers. Persistent local storage arrives in a later phase."
+        description="Browse sample modules and reviewers backed by a replaceable in-memory repository. Durable storage arrives in Phase 03."
         actions={
           <>
             <DemoBadge />
@@ -64,63 +105,78 @@ export function LibraryScreen() {
           <TabsTrigger value="reviewers">Reviewers</TabsTrigger>
         </TabsList>
         <TabsContent value="modules">
-          <Card className="border-0 soft-shadow">
-            <CardContent className="p-0">
-              <div className="flex items-start gap-4 p-5">
-                <Link
-                  href={`/modules/${demoModule.id}`}
-                  className="grid size-12 shrink-0 place-items-center rounded-2xl bg-blush text-pink-ink"
-                >
-                  <BookOpen />
-                </Link>
-                <Link href={`/modules/${demoModule.id}`} className="min-w-0 flex-1">
-                  <h2 className="font-heading text-lg font-bold">{name}</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    2 documents · 5 topics · Updated today
-                  </p>
-                  <p className="mt-3 line-clamp-2 text-sm leading-6">{demoModule.description}</p>
-                </Link>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" aria-label="Open module actions">
-                      <MoreHorizontal />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => setRenameOpen(true)}>
-                      <Pencil /> Rename
-                    </DropdownMenuItem>
-                    <DropdownMenuItem disabled>
-                      <Trash2 /> Delete (disabled in demo)
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            </CardContent>
-          </Card>
-          <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Rename sample module</DialogTitle>
-                <DialogDescription>
-                  This changes only temporary UI state and will reset on reload.
-                </DialogDescription>
-              </DialogHeader>
-              <Input
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                aria-label="Module name"
-              />
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setRenameOpen(false)}>
-                  Cancel
-                </Button>
-                <Button disabled={!name.trim()} onClick={() => setRenameOpen(false)}>
-                  Save sample name
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+          {filteredModules.length ? (
+            <div className="space-y-4">
+              {filteredModules.map((moduleRecord) => (
+                <Card key={moduleRecord.id} className="border-0 soft-shadow">
+                  <CardContent className="p-0">
+                    <div className="flex items-start gap-4 p-5">
+                      <Link
+                        href={`/modules/${moduleRecord.id}`}
+                        className="grid size-12 shrink-0 place-items-center rounded-2xl bg-blush text-pink-ink"
+                      >
+                        <BookOpen />
+                      </Link>
+                      <Link href={`/modules/${moduleRecord.id}`} className="min-w-0 flex-1">
+                        <h2 className="font-heading text-lg font-bold">{moduleRecord.title}</h2>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          {moduleRecord.documentCount} documents · {moduleRecord.topicCount} topics
+                          · Updated {moduleRecord.updatedLabel.toLowerCase()}
+                        </p>
+                        <p className="mt-3 line-clamp-2 text-sm leading-6">
+                          {moduleRecord.description}
+                        </p>
+                      </Link>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Open actions for ${moduleRecord.title}`}
+                          >
+                            <MoreHorizontal />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem
+                            onClick={() => openRename(moduleRecord.id, moduleRecord.title)}
+                          >
+                            <Pencil /> Rename
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => setDeleteId(moduleRecord.id)}
+                            variant="destructive"
+                          >
+                            <Trash2 /> Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <StatePanel
+              title={modules.length ? "No sample modules found" : "Your sample library is empty"}
+              description={
+                modules.length
+                  ? "Try another search."
+                  : "Import remains a UI-only flow until Phase 03 adds durable storage."
+              }
+              action={
+                modules.length ? (
+                  <Button variant="outline" onClick={() => setQuery("")}>
+                    Clear search
+                  </Button>
+                ) : (
+                  <Button asChild>
+                    <Link href="/import">Import sample material</Link>
+                  </Button>
+                )
+              }
+            />
+          )}
         </TabsContent>
         <TabsContent value="reviewers">
           {reviewers.length ? (
@@ -148,7 +204,7 @@ export function LibraryScreen() {
           ) : (
             <StatePanel
               title="No sample reviewers found"
-              description="Try another search. A real empty library will offer an import action once persistence is implemented."
+              description="Try another search or create a reviewer from a module."
               action={
                 <Button variant="outline" onClick={() => setQuery("")}>
                   Clear search
@@ -158,6 +214,63 @@ export function LibraryScreen() {
           )}
         </TabsContent>
       </Tabs>
+
+      <Dialog open={Boolean(renameId)} onOpenChange={(open) => !open && setRenameId(undefined)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Rename sample module</DialogTitle>
+            <DialogDescription>
+              This updates the in-memory repository and resets after a full reload.
+            </DialogDescription>
+          </DialogHeader>
+          <Input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            aria-label="Module name"
+            aria-invalid={!parsedName.success}
+          />
+          {!parsedName.success ? (
+            <p role="alert" className="text-sm font-bold text-error-ink">
+              Use 1 to 80 characters.
+            </p>
+          ) : null}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRenameId(undefined)}>
+              Cancel
+            </Button>
+            <Button disabled={!parsedName.success || busy} onClick={() => void saveName()}>
+              Save sample name
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog
+        open={Boolean(deleteId)}
+        onOpenChange={(open) => !open && setDeleteId(undefined)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this sample module?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This removes the module and its sample reviewers from the in-memory repository.
+              Reloading restores the fixtures.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={busy}
+              onClick={() => {
+                if (deleteId) void deleteModule(deleteId);
+                setDeleteId(undefined);
+              }}
+            >
+              Delete sample module
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

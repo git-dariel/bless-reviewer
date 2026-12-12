@@ -73,6 +73,7 @@ export const demoAttempts: AttemptSummary[] = [
 export const demoQuestions: Question[] = [
   {
     id: "q-dhcp-purpose",
+    revisionId: "q-dhcp-purpose-r1",
     type: "mcq",
     prompt: "Which service automatically assigns IP configuration to devices joining a network?",
     options: [
@@ -93,6 +94,7 @@ export const demoQuestions: Question[] = [
   },
   {
     id: "q-transport-features",
+    revisionId: "q-transport-features-r1",
     type: "multi_select",
     prompt: "Which characteristics belong to TCP? Select all that apply.",
     options: [
@@ -112,6 +114,7 @@ export const demoQuestions: Question[] = [
   },
   {
     id: "q-layer-match",
+    revisionId: "q-layer-match-r1",
     type: "matching",
     prompt: "Match each protocol or device to its primary role.",
     terms: [
@@ -136,6 +139,7 @@ export const demoQuestions: Question[] = [
   },
   {
     id: "q-udp-connection",
+    revisionId: "q-udp-connection-r1",
     type: "true_false",
     prompt: "True or false: UDP requires a connection handshake before sending application data.",
     options: [

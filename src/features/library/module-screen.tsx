@@ -7,18 +7,22 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { DemoBadge, PageHeading } from "@/components/study/shared";
 import { demoModule } from "@/fixtures/study-demo";
+import { useStudyStore } from "@/stores/study-store";
 
 const sampleText =
   "The OSI model separates network communication into seven conceptual layers. At the transport layer, TCP provides reliable and ordered delivery while UDP offers connectionless datagrams. DNS resolves domain names to IP addresses, while DHCP dynamically leases network configuration to clients.";
 export function ModuleScreen() {
+  const moduleRecord = useStudyStore((state) =>
+    state.modules.find((item) => item.id === demoModule.id),
+  );
   const [text, setText] = useState(sampleText);
   const [editing, setEditing] = useState(false);
   return (
     <div>
       <PageHeading
         eyebrow="Sample module"
-        title={demoModule.title}
-        description={demoModule.description}
+        title={moduleRecord?.title ?? demoModule.title}
+        description={moduleRecord?.description ?? demoModule.description}
         actions={
           <>
             <DemoBadge />

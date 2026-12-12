@@ -1,6 +1,7 @@
-param([int]$Port = 9223)
+param([int]$Port = 9223, [int]$AppPort = 3000)
 
 $ErrorActionPreference = 'Stop'
+$baseUrl = "http://localhost:$AppPort"
 
 function Invoke-Cdp {
   param(
@@ -33,10 +34,10 @@ function Invoke-Cdp {
 }
 
 $cases = @(
-  @{ Name = '390x844-home.png'; Width = 390; Height = 844; Url = 'http://localhost:3000/' },
-  @{ Name = '820x1180-configure.png'; Width = 820; Height = 1180; Url = 'http://localhost:3000/reviewers/new' },
-  @{ Name = '1180x820-quiz.png'; Width = 1180; Height = 820; Url = 'http://localhost:3000/quiz/networking-50' },
-  @{ Name = '1440x900-results.png'; Width = 1440; Height = 900; Url = 'http://localhost:3000/results/result-42' }
+  @{ Name = '390x844-home.png'; Width = 390; Height = 844; Url = "$baseUrl/" },
+  @{ Name = '820x1180-configure.png'; Width = 820; Height = 1180; Url = "$baseUrl/reviewers/new" },
+  @{ Name = '1180x820-quiz.png'; Width = 1180; Height = 820; Url = "$baseUrl/quiz/networking-50" },
+  @{ Name = '1440x900-results.png'; Width = 1440; Height = 900; Url = "$baseUrl/results/result-42" }
 )
 
 $id = 0
@@ -49,7 +50,7 @@ foreach ($case in $cases) {
   $id++; Invoke-Cdp -Socket $socket -Id $id -Method 'Page.enable' | Out-Null
   $id++; Invoke-Cdp -Socket $socket -Id $id -Method 'Emulation.setDeviceMetricsOverride' -Params @{ width = $case.Width; height = $case.Height; deviceScaleFactor = 1; mobile = $false } | Out-Null
   $id++; Invoke-Cdp -Socket $socket -Id $id -Method 'Page.navigate' -Params @{ url = $case.Url } | Out-Null
-  Start-Sleep -Milliseconds 700
+  Start-Sleep -Milliseconds 2000
   $id++; $metrics = Invoke-Cdp -Socket $socket -Id $id -Method 'Runtime.evaluate' -Params @{ expression = 'JSON.stringify({innerWidth,innerHeight,scrollWidth:document.documentElement.scrollWidth,clientWidth:document.documentElement.clientWidth,overflow:[...document.querySelectorAll("*")].map(e=>({tag:e.tagName,cls:String(e.className).slice(0,140),left:Math.round(e.getBoundingClientRect().left),right:Math.round(e.getBoundingClientRect().right),width:Math.round(e.getBoundingClientRect().width)})).filter(x=>x.right>document.documentElement.clientWidth+1||x.left<0).slice(0,12)})'; returnByValue = $true }
   $id++; $image = Invoke-Cdp -Socket $socket -Id $id -Method 'Page.captureScreenshot' -Params @{ format = 'png'; captureBeyondViewport = $false }
   $path = Join-Path $PSScriptRoot $case.Name
@@ -58,17 +59,22 @@ foreach ($case in $cases) {
   $socket.Dispose()
 }
 
-$quizTarget = Invoke-RestMethod -Method Put -Uri "http://127.0.0.1:$Port/json/new?$([Uri]::EscapeDataString('http://localhost:3000/quiz/networking-50'))"
+$quizUrl = "$baseUrl/quiz/networking-50"
+$quizTarget = Invoke-RestMethod -Method Put -Uri "http://127.0.0.1:$Port/json/new?$([Uri]::EscapeDataString($quizUrl))"
 $quizSocket = [System.Net.WebSockets.ClientWebSocket]::new()
 $quizSocket.ConnectAsync([Uri]$quizTarget.webSocketDebuggerUrl, [Threading.CancellationToken]::None).GetAwaiter().GetResult()
 $id++; Invoke-Cdp -Socket $quizSocket -Id $id -Method 'Page.enable' | Out-Null
-$id++; Invoke-Cdp -Socket $quizSocket -Id $id -Method 'Page.navigate' -Params @{ url = 'http://localhost:3000/quiz/networking-50' } | Out-Null
-Start-Sleep -Milliseconds 700
+$id++; Invoke-Cdp -Socket $quizSocket -Id $id -Method 'Page.addScriptToEvaluateOnNewDocument' -Params @{ source = 'window.__phase02Errors=[];addEventListener("error",e=>window.__phase02Errors.push(String(e.error?.stack||e.message)));addEventListener("unhandledrejection",e=>window.__phase02Errors.push(String(e.reason?.stack||e.reason)))' } | Out-Null
+$id++; Invoke-Cdp -Socket $quizSocket -Id $id -Method 'Page.navigate' -Params @{ url = $quizUrl } | Out-Null
+Start-Sleep -Milliseconds 2000
 
 function Invoke-QuizExpression([string]$Expression) {
   $script:id++
   return Invoke-Cdp -Socket $quizSocket -Id $script:id -Method 'Runtime.evaluate' -Params @{ expression = $Expression; returnByValue = $true }
 }
+
+$quizReady = Invoke-QuizExpression 'JSON.stringify({text:document.body.innerText.slice(0,300),ready:document.readyState,scripts:document.scripts.length,errors:window.__phase02Errors})'
+Write-Output "quiz-ready $($quizReady.result.value)"
 
 Invoke-QuizExpression '([...document.querySelectorAll("button")].find(b=>b.textContent.includes("DHCP"))).focus()' | Out-Null
 $id++; Invoke-Cdp -Socket $quizSocket -Id $id -Method 'Input.dispatchKeyEvent' -Params @{ type = 'rawKeyDown'; key = ' '; code = 'Space'; windowsVirtualKeyCode = 32; nativeVirtualKeyCode = 32; text = ' '; unmodifiedText = ' ' } | Out-Null
@@ -100,21 +106,21 @@ Invoke-QuizExpression '([...document.querySelectorAll("button")].find(b=>b.textC
 Start-Sleep -Milliseconds 100
 Invoke-QuizExpression '([...document.querySelectorAll("button")].find(b=>b.textContent.trim().endsWith("False"))).click()' | Out-Null
 Start-Sleep -Milliseconds 120
-$trueFalse = Invoke-QuizExpression 'JSON.stringify({feedback:document.body.innerText.includes("UDP is connectionless"),resultsLink:Boolean(document.querySelector("a[href*=results]"))})'
+$trueFalse = Invoke-QuizExpression 'JSON.stringify({feedback:document.body.innerText.includes("UDP is connectionless"),resultsEnabled:![...document.querySelectorAll("button")].find(b=>b.textContent.includes("View results")).disabled})'
 
 Write-Output "quiz-smoke mcq=$($mcq.result.value) multi=$($multi.result.value) matching=$($matching.result.value) trueFalse=$($trueFalse.result.value)"
 $quizSocket.Dispose()
 
 foreach ($modeCase in @(
-  @{ Name = 'retake'; Url = 'http://localhost:3000/quiz/networking-retake' },
-  @{ Name = 'mistakes'; Url = 'http://localhost:3000/quiz/mistakes-retake' }
+  @{ Name = 'retake'; Url = "$baseUrl/quiz/retake-result-42" },
+  @{ Name = 'mistakes'; Url = "$baseUrl/quiz/mistakes-result-42" }
 )) {
   $target = Invoke-RestMethod -Method Put -Uri "http://127.0.0.1:$Port/json/new?$([Uri]::EscapeDataString($modeCase.Url))"
   $socket = [System.Net.WebSockets.ClientWebSocket]::new()
   $socket.ConnectAsync([Uri]$target.webSocketDebuggerUrl, [Threading.CancellationToken]::None).GetAwaiter().GetResult()
   $id++; Invoke-Cdp -Socket $socket -Id $id -Method 'Page.enable' | Out-Null
   $id++; Invoke-Cdp -Socket $socket -Id $id -Method 'Page.navigate' -Params @{ url = $modeCase.Url } | Out-Null
-  Start-Sleep -Milliseconds 500
+  Start-Sleep -Milliseconds 1500
   $id++; $modeResult = Invoke-Cdp -Socket $socket -Id $id -Method 'Runtime.evaluate' -Params @{ expression = 'JSON.stringify({prompt:document.querySelector("main h1")?.textContent,count:[...document.querySelectorAll("header span")].map(s=>s.textContent).find(t=>t.includes("/"))})'; returnByValue = $true }
   Write-Output "$($modeCase.Name)-smoke $($modeResult.result.value)"
   $socket.Dispose()

@@ -1,12 +1,15 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
   Check,
   CheckCircle2,
   Link2,
+  LoaderCircle,
   RotateCcw,
   X,
   XCircle,
@@ -21,45 +24,94 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
+import type {
+  AnswerSelection,
+  CommittedAnswer,
+  MatchingQuestion,
+  MultiSelectQuestion,
+  Question,
+} from "@/domain/study";
+import { questionTypeLabel } from "@/fixtures/study-demo";
 import { cn } from "@/lib/utils";
-import type { MatchingQuestion, MultiSelectQuestion, Question } from "@/domain/study";
-import { demoQuestions, questionTypeLabel } from "@/fixtures/study-demo";
-
-type AnswerState = { selection?: string | string[] | Record<string, string>; correct: boolean };
-const sameSet = (left: string[], right: string[]) =>
-  left.length === right.length && left.every((item) => right.includes(item));
+import { useStudyStore } from "@/stores/study-store";
 
 export function QuizScreen({ attemptId }: { attemptId: string }) {
-  const questions = useMemo(
-    () =>
-      attemptId.includes("mistakes")
-        ? [demoQuestions[0]]
-        : attemptId.includes("retake")
-          ? [...demoQuestions].reverse()
-          : demoQuestions,
-    [attemptId],
-  );
-  const [index, setIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, AnswerState>>({});
+  const router = useRouter();
+  const attempt = useStudyStore((state) => state.attempts[attemptId]);
+  const ensureAttempt = useStudyStore((state) => state.ensureAttempt);
+  const commitAttemptAnswer = useStudyStore((state) => state.commitAttemptAnswer);
+  const moveAttemptCursor = useStudyStore((state) => state.moveAttemptCursor);
+  const finishAttempt = useStudyStore((state) => state.finishAttempt);
+  const [loadError, setLoadError] = useState<string>();
   const [draftMulti, setDraftMulti] = useState<string[]>([]);
   const [pairs, setPairs] = useState<Record<string, string>>({});
   const [activeTerm, setActiveTerm] = useState<string>();
   const [exitOpen, setExitOpen] = useState(false);
   const feedbackRef = useRef<HTMLDivElement>(null);
-  const question = questions[index];
-  const answer = answers[question.id];
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (attempt) return;
+    let active = true;
+    void ensureAttempt(attemptId).catch((error: unknown) => {
+      if (active) {
+        setLoadError(error instanceof Error ? error.message : "Unable to load this attempt");
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [attempt, attemptId, ensureAttempt]);
+
+  if (loadError) {
+    return (
+      <div className="grid min-h-svh place-items-center px-4 text-center" role="alert">
+        <div>
+          <XCircle className="mx-auto size-7 text-error-ink" />
+          <p className="mt-3 font-bold">This sample attempt could not be loaded.</p>
+          <p className="mt-1 text-sm text-muted-foreground">{loadError}</p>
+          <Button asChild className="mt-4">
+            <Link href="/library">Return to library</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!attempt) {
+    return (
+      <div className="grid min-h-svh place-items-center text-center" aria-busy="true">
+        <div>
+          <LoaderCircle className="mx-auto size-7 animate-spin text-pink-ink motion-reduce:animate-none" />
+          <p className="mt-3 font-bold">Loading your sample attempt…</p>
+        </div>
+      </div>
+    );
+  }
+
+  const question = attempt.questions[attempt.cursor];
+  const answer = attempt.answers[question.id];
   const committed = Boolean(answer);
-  function finishAnswer(state: AnswerState) {
-    setAnswers((current) => ({ ...current, [question.id]: state }));
+
+  async function finishAnswer(selection: AnswerSelection) {
+    await commitAttemptAnswer(attempt.id, question.id, selection);
     window.setTimeout(() => feedbackRef.current?.focus(), 30);
   }
-  function changeQuestion(next: number) {
-    setIndex(next);
+
+  async function changeQuestion(next: number) {
+    await moveAttemptCursor(attempt.id, next);
     setDraftMulti([]);
     setPairs({});
     setActiveTerm(undefined);
     window.scrollTo({ top: 0, behavior: "smooth" });
+    window.setTimeout(() => headingRef.current?.focus(), 30);
   }
+
+  async function viewResults() {
+    await finishAttempt(attempt.id);
+    router.push(`/results/${attempt.id}`);
+  }
+
   return (
     <div className="min-h-svh bg-background">
       <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
@@ -74,13 +126,13 @@ export function QuizScreen({ attemptId }: { attemptId: string }) {
           </Button>
           <div className="min-w-0 flex-1">
             <div className="mb-1.5 flex items-center justify-between text-xs font-bold">
-              <span className="truncate">Networking Midterm Review</span>
+              <span className="truncate">{attempt.reviewerTitle}</span>
               <span>
-                {index + 1} / {questions.length}
+                {attempt.cursor + 1} / {attempt.questions.length}
               </span>
             </div>
             <Progress
-              value={((index + 1) / questions.length) * 100}
+              value={((attempt.cursor + 1) / attempt.questions.length) * 100}
               className="h-2 [&_[data-slot=progress-indicator]]:bg-sage"
             />
           </div>
@@ -89,6 +141,7 @@ export function QuizScreen({ attemptId }: { attemptId: string }) {
           </span>
         </div>
       </header>
+
       <main className="mx-auto max-w-[760px] px-4 py-7 pb-32 sm:px-6 sm:py-10">
         <div className="mb-4 flex items-center justify-between">
           <span className="rounded-full bg-blush px-3 py-1 text-xs font-extrabold text-pink-ink">
@@ -100,7 +153,11 @@ export function QuizScreen({ attemptId }: { attemptId: string }) {
             </span>
           ) : null}
         </div>
-        <h1 className="text-2xl font-extrabold leading-snug sm:text-3xl" tabIndex={-1}>
+        <h1
+          ref={headingRef}
+          className="text-2xl font-extrabold leading-snug sm:text-3xl"
+          tabIndex={-1}
+        >
           {question.prompt}
         </h1>
         <div className="mt-7">
@@ -152,34 +209,44 @@ export function QuizScreen({ attemptId }: { attemptId: string }) {
           </div>
         ) : null}
       </main>
+
       <footer className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/95 px-4 py-3 backdrop-blur">
         <div className="mx-auto flex max-w-[760px] justify-between gap-3">
           <Button
             variant="outline"
             size="lg"
-            disabled={index === 0}
-            onClick={() => changeQuestion(index - 1)}
+            disabled={attempt.cursor === 0}
+            onClick={() => void changeQuestion(attempt.cursor - 1)}
           >
             <ArrowLeft /> Previous
           </Button>
-          {index === questions.length - 1 ? (
-            <Button size="lg" asChild disabled={Object.keys(answers).length !== questions.length}>
-              <Link href="/results/result-42">View results</Link>
+          {attempt.cursor === attempt.questions.length - 1 ? (
+            <Button
+              size="lg"
+              disabled={Object.keys(attempt.answers).length !== attempt.questions.length}
+              onClick={() => void viewResults()}
+            >
+              View results
             </Button>
           ) : (
-            <Button size="lg" disabled={!committed} onClick={() => changeQuestion(index + 1)}>
+            <Button
+              size="lg"
+              disabled={!committed}
+              onClick={() => void changeQuestion(attempt.cursor + 1)}
+            >
               Next <ArrowRight />
             </Button>
           )}
         </div>
       </footer>
+
       <Dialog open={exitOpen} onOpenChange={setExitOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Leave this sample quiz?</DialogTitle>
+            <DialogTitle>Save and leave this quiz?</DialogTitle>
             <DialogDescription>
-              In the real product your position and committed answers will be saved. This phase only
-              demonstrates the resume message.
+              Your current position and every committed answer are held by the frontend repository
+              adapter. Durable browser storage will be added in Phase 03.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -187,7 +254,7 @@ export function QuizScreen({ attemptId }: { attemptId: string }) {
               Keep studying
             </Button>
             <Button asChild>
-              <Link href="/reviewers/networking-50">Save & leave demo</Link>
+              <Link href="/reviewers/networking-50">Save & leave</Link>
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -208,28 +275,33 @@ function QuestionInput({
   commit,
 }: {
   question: Question;
-  answer?: AnswerState;
+  answer?: CommittedAnswer;
   draftMulti: string[];
   setDraftMulti: (value: string[]) => void;
   pairs: Record<string, string>;
   setPairs: (value: Record<string, string>) => void;
   activeTerm?: string;
   setActiveTerm: (value?: string) => void;
-  commit: (answer: AnswerState) => void;
+  commit: (selection: AnswerSelection) => Promise<void>;
 }) {
-  if (question.type === "matching")
+  if (question.type === "matching") {
+    const committedPairs =
+      answer && typeof answer.selection === "object" && !Array.isArray(answer.selection)
+        ? answer.selection
+        : pairs;
     return (
       <MatchingInput
         question={question}
         committed={Boolean(answer)}
-        pairs={pairs}
+        pairs={committedPairs}
         setPairs={setPairs}
         activeTerm={activeTerm}
         setActiveTerm={setActiveTerm}
         commit={commit}
       />
     );
-  if (question.type === "multi_select")
+  }
+  if (question.type === "multi_select") {
     return (
       <MultiInput
         question={question}
@@ -240,6 +312,7 @@ function QuestionInput({
         answer={answer}
       />
     );
+  }
   return (
     <div className="space-y-3">
       {question.options.map((option, optionIndex) => {
@@ -250,7 +323,7 @@ function QuestionInput({
             type="button"
             key={option.id}
             disabled={Boolean(answer)}
-            onClick={() => commit({ selection: option.id, correct })}
+            onClick={() => void commit(option.id)}
             className={cn(
               "flex min-h-16 w-full items-center gap-3 rounded-2xl border bg-card p-4 text-left font-bold transition",
               !answer && "hover:border-primary hover:bg-blush/40",
@@ -286,8 +359,8 @@ function MultiInput({
   committed: boolean;
   selected: string[];
   setSelected: (value: string[]) => void;
-  commit: (answer: AnswerState) => void;
-  answer?: AnswerState;
+  commit: (selection: AnswerSelection) => Promise<void>;
+  answer?: CommittedAnswer;
 }) {
   const answerSelection = Array.isArray(answer?.selection) ? answer.selection : [];
   return (
@@ -333,9 +406,7 @@ function MultiInput({
         className="mt-5 w-full sm:w-auto"
         size="lg"
         disabled={committed || selected.length === 0}
-        onClick={() =>
-          commit({ selection: selected, correct: sameSet(selected, question.correctOptionIds) })
-        }
+        onClick={() => void commit(selected)}
       >
         Check answer
       </Button>
@@ -358,18 +429,14 @@ function MatchingInput({
   setPairs: (value: Record<string, string>) => void;
   activeTerm?: string;
   setActiveTerm: (value?: string) => void;
-  commit: (answer: AnswerState) => void;
+  commit: (selection: AnswerSelection) => Promise<void>;
 }) {
   const used = Object.values(pairs);
   function chooseDefinition(id: string) {
     if (!activeTerm) return;
-    const next = { ...pairs, [activeTerm]: id };
-    setPairs(next);
+    setPairs({ ...pairs, [activeTerm]: id });
     setActiveTerm(undefined);
   }
-  const correct = Object.entries(question.correctPairs).every(
-    ([term, definition]) => pairs[term] === definition,
-  );
   return (
     <div>
       <p className="mb-4 text-sm text-muted-foreground">
@@ -377,24 +444,29 @@ function MatchingInput({
       </p>
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="space-y-2" aria-label="Terms">
-          {question.terms.map((term, index) => (
-            <button
-              type="button"
-              key={term.id}
-              disabled={committed}
-              onClick={() => setActiveTerm(term.id)}
-              className={cn(
-                "flex min-h-14 w-full items-center gap-3 rounded-xl border bg-card p-3 text-left font-bold",
-                activeTerm === term.id && "border-pink-ink bg-blush",
-                pairs[term.id] && "border-sage bg-sage-soft",
-              )}
-            >
-              <span className="grid size-7 place-items-center rounded-full bg-white text-xs">
-                {index + 1}
-              </span>
-              {term.label}
-            </button>
-          ))}
+          {question.terms.map((term, index) => {
+            const pairCorrect = question.correctPairs[term.id] === pairs[term.id];
+            return (
+              <button
+                type="button"
+                key={term.id}
+                disabled={committed}
+                onClick={() => setActiveTerm(term.id)}
+                className={cn(
+                  "flex min-h-14 w-full items-center gap-3 rounded-xl border bg-card p-3 text-left font-bold",
+                  activeTerm === term.id && "border-pink-ink bg-blush",
+                  !committed && pairs[term.id] && "border-sage bg-sage-soft",
+                  committed && pairCorrect && "border-sage bg-sage-soft text-success-ink",
+                  committed && !pairCorrect && "border-[#e9a9b0] bg-error-soft text-error-ink",
+                )}
+              >
+                <span className="grid size-7 place-items-center rounded-full bg-white text-xs">
+                  {index + 1}
+                </span>
+                {term.label}
+              </button>
+            );
+          })}
         </div>
         <div className="space-y-2" aria-label="Definitions">
           {question.definitions.map((definition) => (
@@ -417,6 +489,36 @@ function MatchingInput({
           ))}
         </div>
       </div>
+      {committed ? (
+        <div className="mt-4 space-y-2" aria-label="Matching pair feedback">
+          {question.terms.map((term) => {
+            const selectedId = pairs[term.id];
+            const selected = question.definitions.find((item) => item.id === selectedId)?.label;
+            const correct = question.correctPairs[term.id] === selectedId;
+            return (
+              <div
+                key={term.id}
+                className={cn(
+                  "rounded-xl px-3 py-2 text-sm font-bold",
+                  correct ? "bg-sage-soft text-success-ink" : "bg-error-soft text-error-ink",
+                )}
+              >
+                {term.label} → {selected ?? "No match"}
+                {!correct ? (
+                  <span className="block font-normal">
+                    Correct:{" "}
+                    {
+                      question.definitions.find(
+                        (item) => item.id === question.correctPairs[term.id],
+                      )?.label
+                    }
+                  </span>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
       <div className="mt-5 flex flex-wrap gap-3">
         <Button
           variant="outline"
@@ -430,7 +532,7 @@ function MatchingInput({
         </Button>
         <Button
           disabled={committed || Object.keys(pairs).length !== question.terms.length}
-          onClick={() => commit({ selection: pairs, correct })}
+          onClick={() => void commit(pairs)}
         >
           Check all pairs
         </Button>
