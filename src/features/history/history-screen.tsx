@@ -4,20 +4,36 @@ import Link from "next/link";
 import { ArrowRight, Clock3, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { DemoBadge, PageHeading, StatePanel } from "@/components/study/shared";
-import { demoAttempts } from "@/fixtures/study-demo";
+import { scoreAttempt } from "@/domain/quiz-engine";
+import { useStudyStore } from "@/stores/study-store";
 
 export function HistoryScreen() {
   const [query, setQuery] = useState("");
+  const attempts = useStudyStore((state) => state.attempts);
   const items = useMemo(
-    () => demoAttempts.filter((item) => item.title.toLowerCase().includes(query.toLowerCase())),
-    [query],
+    () =>
+      Object.values(attempts)
+        .filter(
+          (attempt) =>
+            attempt.status === "completed" &&
+            attempt.reviewerTitle.toLowerCase().includes(query.toLowerCase()),
+        )
+        .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+        .map((attempt) => ({
+          id: attempt.id,
+          title: attempt.reviewerTitle,
+          dateLabel: new Date(attempt.completedAt ?? attempt.createdAt).toLocaleString(),
+          duration: "Saved locally",
+          score: scoreAttempt(attempt).percentage,
+        })),
+    [attempts, query],
   );
   return (
     <div>
       <PageHeading
         eyebrow="Past practice"
         title="History"
-        description="Revisit sample results without changing the original attempt."
+        description="Revisit locally saved results without changing their original snapshots."
         actions={<DemoBadge />}
       />
       <div className="relative mb-5 max-w-lg">
@@ -55,8 +71,8 @@ export function HistoryScreen() {
         </div>
       ) : (
         <StatePanel
-          title="No sample attempts found"
-          description="Clear the search to return to the seeded history."
+          title="No saved attempts found"
+          description="Finish a quiz or clear the search to see local results."
         />
       )}
     </div>

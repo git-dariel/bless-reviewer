@@ -22,3 +22,4 @@ Dependency: approved phase 01. Use typed mock adapters until real engines land.
 - Browser interaction smoke passed in local headless Chrome: keyboard MCQ selection, locked immediate feedback, explicit enumeration submission, complete matching submission, true/false feedback, results enablement, a shuffled four-question retake and a one-question mistakes attempt.
 - Responsive screenshots were inspected at 390x844, 820x1180, 1180x820 and 1440x900. DOM metrics showed no document-level horizontal overflow; the phone hero decoration is intentionally clipped. These are desktop browser viewport simulations, not physical iPad or iPadOS Safari tests.
 - Limitation: all Phase 02 state is mock/in-memory and resets on full reload. Phase 03 is blocked pending owner review and approval.
+- Owner approval recorded on 2026-12-13; Phase 03 was authorized in the follow-up implementation request.

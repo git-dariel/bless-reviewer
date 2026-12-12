@@ -1,33 +1,96 @@
 "use client";
 import { useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AlertCircle, FileText, Image as ImageIcon, UploadCloud, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DemoBadge, PageHeading } from "@/components/study/shared";
+import { DATABASE_VERSION } from "@/lib/db/database";
+import { documentRepository, studyRepository } from "@/services/local";
 
-type QueueFile = { id: string; name: string; size: string; valid: boolean };
+type QueueFile = {
+  id: string;
+  name: string;
+  size: string;
+  valid: boolean;
+  file?: File;
+  error?: string;
+};
 const initialFiles: QueueFile[] = [
   { id: "file-pdf", name: "Week 3 - Network Layers.pdf", size: "4.8 MB", valid: true },
   { id: "file-img", name: "whiteboard-photo.heic", size: "2.1 MB", valid: false },
 ];
 
 export function ImportScreen() {
+  const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState(initialFiles);
-  function addMockFile() {
-    if (!files.some((file) => file.id === "file-txt"))
-      setFiles([
-        ...files,
-        { id: "file-txt", name: "TCP and UDP Notes.txt", size: "12 KB", valid: true },
-      ]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+
+  function addFiles(selected: FileList | null) {
+    if (!selected) return;
+    const allowed = new Set(["pdf", "docx", "png", "jpg", "jpeg", "txt"]);
+    const incoming = Array.from(selected).map((file) => {
+      const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+      const typeValid = allowed.has(extension);
+      const sizeValid = file.size <= 25 * 1024 * 1024;
+      return {
+        id: globalThis.crypto.randomUUID(),
+        name: file.name,
+        size: formatBytes(file.size),
+        valid: typeValid && sizeValid,
+        file,
+        error: !typeValid
+          ? "Use PDF, DOCX, PNG, JPEG, or TXT."
+          : !sizeValid
+            ? "This file exceeds the 25 MB local-storage limit."
+            : undefined,
+      };
+    });
+    setFiles((current) => [...current.filter((item) => item.file), ...incoming]);
+  }
+
+  async function storeFiles() {
+    const selected = files.filter((item) => item.valid && item.file);
+    if (!selected.length) {
+      router.push("/import/process");
+      return;
+    }
+    setBusy(true);
+    setError(undefined);
+    try {
+      await studyRepository.seedIfEmpty();
+      const timestamp = new Date().toISOString();
+      await Promise.all(
+        selected.map(({ id, file }) =>
+          documentRepository.create({
+            id,
+            moduleId: "networking-fundamentals",
+            name: file!.name,
+            mime: file!.type || "application/octet-stream",
+            size: file!.size,
+            blob: file!,
+            extractionStatus: "stored",
+            createdAt: timestamp,
+            updatedAt: timestamp,
+            schemaVersion: DATABASE_VERSION,
+          }),
+        ),
+      );
+      router.push("/import/process");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "The files could not be stored locally.");
+      setBusy(false);
+    }
   }
   return (
     <div>
       <PageHeading
         eyebrow="Step 1 of 3"
         title="Import study materials"
-        description="Choose one or more files for a single module. No file is read, stored, or uploaded in this UI-only phase."
+        description="Choose one or more files for a single module. Selected files stay in this browser; extraction remains a Phase 04 mock."
         actions={<DemoBadge />}
       />
       <Card className="border-2 border-dashed border-primary/70 bg-blush/35">
@@ -46,10 +109,10 @@ export function ImportScreen() {
               multiple
               className="sr-only"
               aria-label="Choose study files"
-              onChange={addMockFile}
+              onChange={(event) => addFiles(event.target.files)}
             />
             <Button className="mt-5" onClick={() => inputRef.current?.click()}>
-              Choose sample files
+              Choose files
             </Button>
           </div>
         </CardContent>
@@ -75,8 +138,8 @@ export function ImportScreen() {
                 <p className="mt-1 text-sm text-muted-foreground">{file.size}</p>
                 {!file.valid ? (
                   <p className="mt-1 flex items-center gap-1 text-xs font-bold text-error-ink">
-                    <AlertCircle className="size-3.5" /> HEIC support is not guaranteed. Convert to
-                    JPEG or PNG.
+                    <AlertCircle className="size-3.5" />{" "}
+                    {file.error ?? "HEIC support is not guaranteed. Convert to JPEG or PNG."}
                   </p>
                 ) : null}
               </div>
@@ -92,17 +155,33 @@ export function ImportScreen() {
           ))}
         </div>
       </section>
+      {error ? (
+        <p
+          className="mt-4 rounded-xl bg-error-soft p-3 text-sm font-bold text-error-ink"
+          role="alert"
+        >
+          {error}
+        </p>
+      ) : null}
       <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <Button variant="outline" asChild>
           <Link href="/">Cancel</Link>
         </Button>
-        <Button asChild disabled={!files.some((file) => file.valid)}>
-          <Link href="/import/process">
-            Import {files.filter((file) => file.valid).length} valid file
-            {files.filter((file) => file.valid).length === 1 ? "" : "s"}
-          </Link>
+        <Button
+          disabled={busy || !files.some((file) => file.valid)}
+          onClick={() => void storeFiles()}
+        >
+          {busy
+            ? "Saving locally…"
+            : `Import ${files.filter((file) => file.valid).length} valid file${files.filter((file) => file.valid).length === 1 ? "" : "s"}`}
         </Button>
       </div>
     </div>
   );
+}
+
+function formatBytes(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }

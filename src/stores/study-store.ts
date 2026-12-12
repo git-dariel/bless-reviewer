@@ -21,7 +21,13 @@ import type {
   ReviewerSummary,
 } from "@/domain/study";
 import { demoModule, demoQuestions, demoReviewers } from "@/fixtures/study-demo";
-import { capabilityService, generationService, studyRepository } from "@/services/mock";
+import {
+  capabilityService,
+  generationJobRepository,
+  generationService,
+  settingsRepository,
+  studyRepository,
+} from "@/services/local";
 
 const defaultConfig: ReviewerConfig = {
   questionCount: 50,
@@ -90,7 +96,8 @@ type StudyState = {
   loadReviewer: (id: string) => Promise<ReviewerDetail | undefined>;
   updateQuestion: (reviewerId: string, question: Question) => Promise<void>;
   deleteQuestion: (reviewerId: string, questionId: string) => Promise<void>;
-  saveConfig: (config: ReviewerConfig) => void;
+  saveConfig: (config: ReviewerConfig) => Promise<void>;
+  reload: () => Promise<void>;
   ensureAttempt: (id: string) => Promise<QuizAttempt>;
   commitAttemptAnswer: (
     attemptId: string,
@@ -113,7 +120,7 @@ export const useStudyStore = create<StudyState>((set, get) => ({
   modules: [initialModule],
   reviewers: demoReviewers,
   reviewerDetails: {},
-  attempts: { "result-42": historicalAttempt() },
+  attempts: {},
   config: defaultConfig,
   capabilities: defaultCapabilities,
 
@@ -121,23 +128,41 @@ export const useStudyStore = create<StudyState>((set, get) => ({
     if (get().initialized) return;
     set({ busy: true, error: undefined });
     try {
-      const [modules, reviewers, capabilities, savedAttempts] = await Promise.all([
-        studyRepository.listModules(),
-        studyRepository.listReviewers(),
-        capabilityService.getSnapshot(),
-        studyRepository.listAttempts(),
-      ]);
-      const attempts = { ...get().attempts };
+      await studyRepository.seedIfEmpty();
+      const [modules, reviewers, capabilities, savedAttempts, savedConfig, jobs] =
+        await Promise.all([
+          studyRepository.listModules(),
+          studyRepository.listReviewers(),
+          capabilityService.getSnapshot(),
+          studyRepository.listAttempts(),
+          settingsRepository.get<ReviewerConfig>("reviewer-config"),
+          generationJobRepository.list(),
+        ]);
+      const attempts: Record<string, QuizAttempt> = {};
       savedAttempts.forEach((attempt) => {
         attempts[attempt.id] = attempt;
       });
-      set({ modules, reviewers, capabilities, attempts, initialized: true, busy: false });
+      set({
+        modules,
+        reviewers,
+        capabilities,
+        attempts,
+        config: savedConfig ?? get().config,
+        generationJob: jobs[0],
+        initialized: true,
+        busy: false,
+      });
     } catch (error) {
       set({
         error: error instanceof Error ? error.message : "Unable to load sample data",
         busy: false,
       });
     }
+  },
+
+  reload: async () => {
+    set({ initialized: false });
+    await get().initialize();
   },
 
   renameModule: async (id, title) => {
@@ -163,12 +188,20 @@ export const useStudyStore = create<StudyState>((set, get) => ({
 
   deleteModule: async (id) => {
     set({ busy: true, error: undefined });
-    await studyRepository.deleteModule(id);
-    set((state) => ({
-      modules: state.modules.filter((item) => item.id !== id),
-      reviewers: [],
-      busy: false,
-    }));
+    try {
+      await studyRepository.deleteModule(id);
+      set((state) => ({
+        modules: state.modules.filter((item) => item.id !== id),
+        reviewers: [],
+        busy: false,
+      }));
+    } catch (error) {
+      set({
+        error: error instanceof Error ? error.message : "Unable to delete this local module",
+        busy: false,
+      });
+      throw error;
+    }
   },
 
   loadReviewer: async (id) => {
@@ -217,7 +250,11 @@ export const useStudyStore = create<StudyState>((set, get) => ({
     });
   },
 
-  saveConfig: (config) => set({ config: structuredClone(config) }),
+  saveConfig: async (config) => {
+    const saved = structuredClone(config);
+    set({ config: saved, generationJob: undefined });
+    await settingsRepository.set("reviewer-config", saved);
+  },
 
   ensureAttempt: async (id) => {
     const existing = get().attempts[id];
@@ -232,7 +269,12 @@ export const useStudyStore = create<StudyState>((set, get) => ({
       : id.startsWith("mistakes-")
         ? id.slice("mistakes-".length)
         : "result-42";
-    const source = get().attempts[sourceId] ?? get().attempts["result-42"] ?? historicalAttempt();
+    const source =
+      get().attempts[sourceId] ??
+      (await studyRepository.getAttempt(sourceId)) ??
+      get().attempts["result-42"] ??
+      (await studyRepository.getAttempt("result-42")) ??
+      historicalAttempt();
     const attempt = id.startsWith("mistakes-")
       ? createMistakeAttempt(source, id)
       : id.startsWith("retake-")

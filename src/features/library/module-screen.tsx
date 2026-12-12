@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { BookOpenText, FileText, PencilLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { DemoBadge, PageHeading } from "@/components/study/shared";
 import { demoModule } from "@/fixtures/study-demo";
+import type { DocumentEntity } from "@/domain/local-data";
+import { documentRepository } from "@/services/local";
 import { useStudyStore } from "@/stores/study-store";
 
 const sampleText =
@@ -17,6 +19,10 @@ export function ModuleScreen() {
   );
   const [text, setText] = useState(sampleText);
   const [editing, setEditing] = useState(false);
+  const [documents, setDocuments] = useState<DocumentEntity[]>([]);
+  useEffect(() => {
+    void documentRepository.listByModule(demoModule.id).then(setDocuments);
+  }, []);
   return (
     <div>
       <PageHeading
@@ -71,12 +77,16 @@ export function ModuleScreen() {
               <CardTitle>Documents</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              {demoModule.documents.map((document) => (
+              {(documents.length ? documents : demoModule.documents).map((document) => (
                 <div key={document.id} className="flex items-center gap-3 rounded-xl border p-3">
                   <FileText className="size-5 text-pink-ink" />
                   <div>
                     <p className="text-sm font-bold">{document.name}</p>
-                    <p className="text-xs text-muted-foreground">{document.meta} · sample</p>
+                    <p className="text-xs text-muted-foreground">
+                      {"size" in document
+                        ? `${formatBytes(document.size)} · stored locally`
+                        : `${document.meta} · sample`}
+                    </p>
                   </div>
                 </div>
               ))}
@@ -101,4 +111,10 @@ export function ModuleScreen() {
       </div>
     </div>
   );
+}
+
+function formatBytes(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }

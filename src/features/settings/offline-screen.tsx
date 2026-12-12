@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -14,6 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import type { CapabilityStatus } from "@/domain/study";
+import type { StorageSnapshot } from "@/domain/local-data";
+import { storageService } from "@/services/local";
 import { useStudyStore } from "@/stores/study-store";
 
 const statusLabel: Record<CapabilityStatus, string> = {
@@ -25,19 +27,29 @@ const statusLabel: Record<CapabilityStatus, string> = {
 
 export function OfflineScreen() {
   const [full, setFull] = useState(false);
+  const [storage, setStorage] = useState<StorageSnapshot>({ supported: false, persisted: false });
+  const [storageError, setStorageError] = useState<string>();
   const capabilities = useStudyStore((state) => state.capabilities);
+  useEffect(() => {
+    void storageService
+      .estimate()
+      .then(setStorage)
+      .catch(() => {
+        setStorageError("This browser did not provide a storage estimate.");
+      });
+  }, []);
   const assets = [
     {
       name: "Offline quiz practice",
       status: capabilities.offlinePractice,
-      detail: "In-memory mock data only",
+      detail: "Durable IndexedDB records on this device",
     },
     {
       name: "Document parsers",
       status: capabilities.documentParsing,
-      detail: "Phase 03 capability",
+      detail: "Phase 04 capability",
     },
-    { name: "OCR resources", status: capabilities.ocr, detail: "Phase 03 capability" },
+    { name: "OCR resources", status: capabilities.ocr, detail: "Phase 04 capability" },
     {
       name: "Local quiz generation",
       status: capabilities.offlineGeneration,
@@ -55,7 +67,7 @@ export function OfflineScreen() {
       <PageHeading
         eyebrow="Capability preview"
         title="Offline manager"
-        description="Truthful capability states only. Quiz practice can use loaded mock data; no service worker, parser, OCR asset, or model is installed."
+        description="Quiz records and source files use this browser's local database. No service worker, parser, OCR asset, or model is installed yet."
         actions={<DemoBadge />}
       />
       <div className="grid gap-6 lg:grid-cols-[1.2fr_.8fr]">
@@ -99,13 +111,15 @@ export function OfflineScreen() {
             </CardHeader>
             <CardContent>
               <div className="flex items-end justify-between">
-                <p className="text-2xl font-extrabold">{full ? "1.9 GB" : "84 MB"}</p>
+                <p className="text-2xl font-extrabold">
+                  {full ? "1.9 GB" : formatBytes(storage.usage)}
+                </p>
                 <p className="text-sm text-muted-foreground">
-                  of {full ? "2 GB" : "unknown quota"}
+                  of {full ? "2 GB" : formatBytes(storage.quota)}
                 </p>
               </div>
               <Progress
-                value={full ? 95 : 18}
+                value={full ? 95 : (storage.percentage ?? 0)}
                 className="mt-3 h-2.5 [&_[data-slot=progress-indicator]]:bg-sage"
               />
               {full ? (
@@ -117,9 +131,31 @@ export function OfflineScreen() {
                   data loss.
                 </div>
               ) : null}
-              <Button variant="outline" className="mt-4" onClick={() => setFull(!full)}>
-                {full ? "Reset demo status" : "Preview storage-full state"}
-              </Button>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    void storageService
+                      .requestPersistence()
+                      .then(setStorage)
+                      .catch(() => setStorageError("Persistent storage could not be requested."))
+                  }
+                >
+                  {storage.persisted ? "Persistent storage granted" : "Request persistent storage"}
+                </Button>
+                <Button variant="ghost" onClick={() => setFull(!full)}>
+                  {full ? "Reset preview" : "Preview storage-full state"}
+                </Button>
+              </div>
+              <p className="mt-3 text-xs text-muted-foreground">
+                Browser retention policies still apply. Safari may not expose a persistence request;
+                keep backups for important data.
+              </p>
+              {storageError ? (
+                <p role="alert" className="mt-3 text-sm font-bold text-error-ink">
+                  {storageError}
+                </p>
+              ) : null}
             </CardContent>
           </Card>
           <Card>
@@ -139,4 +175,12 @@ export function OfflineScreen() {
       </div>
     </div>
   );
+}
+
+function formatBytes(bytes?: number) {
+  if (typeof bytes !== "number") return "unknown";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  return `${(bytes / 1024 / 1024 / 1024).toFixed(1)} GB`;
 }

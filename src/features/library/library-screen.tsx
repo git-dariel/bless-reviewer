@@ -39,6 +39,7 @@ export function LibraryScreen() {
   const modules = useStudyStore((state) => state.modules);
   const allReviewers = useStudyStore((state) => state.reviewers);
   const busy = useStudyStore((state) => state.busy);
+  const storeError = useStudyStore((state) => state.error);
   const renameModule = useStudyStore((state) => state.renameModule);
   const deleteModule = useStudyStore((state) => state.deleteModule);
   const [query, setQuery] = useState("");
@@ -77,7 +78,7 @@ export function LibraryScreen() {
       <PageHeading
         eyebrow="Your study space"
         title="Library"
-        description="Browse sample modules and reviewers backed by a replaceable in-memory repository. Durable storage arrives in Phase 03."
+        description="Browse modules and reviewers stored in this browser's local database. Seeded networking content remains labeled as sample data."
         actions={
           <>
             <DemoBadge />
@@ -99,6 +100,14 @@ export function LibraryScreen() {
           className="h-11 pl-10"
         />
       </div>
+      {storeError ? (
+        <p
+          role="alert"
+          className="mb-5 rounded-xl bg-error-soft p-3 text-sm font-bold text-error-ink"
+        >
+          {storeError}
+        </p>
+      ) : null}
       <Tabs defaultValue="modules">
         <TabsList className="mb-5">
           <TabsTrigger value="modules">Modules</TabsTrigger>
@@ -162,7 +171,7 @@ export function LibraryScreen() {
               description={
                 modules.length
                   ? "Try another search."
-                  : "Import remains a UI-only flow until Phase 03 adds durable storage."
+                  : "Import a local file to rebuild this device's study library."
               }
               action={
                 modules.length ? (
@@ -220,7 +229,7 @@ export function LibraryScreen() {
           <DialogHeader>
             <DialogTitle>Rename sample module</DialogTitle>
             <DialogDescription>
-              This updates the in-memory repository and resets after a full reload.
+              This name is saved in the local database on this device.
             </DialogDescription>
           </DialogHeader>
           <Input
@@ -238,7 +247,10 @@ export function LibraryScreen() {
             <Button variant="outline" onClick={() => setRenameId(undefined)}>
               Cancel
             </Button>
-            <Button disabled={!parsedName.success || busy} onClick={() => void saveName()}>
+            <Button
+              disabled={!parsedName.success || busy}
+              onClick={() => void saveName().catch(() => undefined)}
+            >
               Save sample name
             </Button>
           </DialogFooter>
@@ -253,8 +265,8 @@ export function LibraryScreen() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this sample module?</AlertDialogTitle>
             <AlertDialogDescription>
-              This removes the module and its sample reviewers from the in-memory repository.
-              Reloading restores the fixtures.
+              This permanently removes the module, stored documents, reviewers, attempts, answers,
+              and related jobs from this browser.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -262,7 +274,7 @@ export function LibraryScreen() {
             <AlertDialogAction
               disabled={busy}
               onClick={() => {
-                if (deleteId) void deleteModule(deleteId);
+                if (deleteId) void deleteModule(deleteId).catch(() => undefined);
                 setDeleteId(undefined);
               }}
             >

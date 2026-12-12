@@ -105,7 +105,7 @@ export function AnswerReviewScreen({ resultId }: { resultId: string }) {
           description={
             attempt
               ? "Choose another filter to review the committed answers."
-              : "The in-memory frontend repository is preparing this attempt."
+              : "The local database is preparing this attempt."
           }
         />
       )}

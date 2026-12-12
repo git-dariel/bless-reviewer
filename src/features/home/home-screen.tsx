@@ -100,7 +100,8 @@ export function HomeScreen() {
                 <div>
                   <h3 className="font-bold">Practice works in this preview</h3>
                   <p className="mt-1 text-sm leading-5 text-muted-foreground">
-                    PWA caching, OCR, storage, and offline generation are not implemented yet.
+                    PWA caching, OCR, and offline generation are not implemented yet. Study records
+                    are stored locally in IndexedDB.
                   </p>
                 </div>
               </div>

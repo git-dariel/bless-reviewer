@@ -75,7 +75,7 @@ export function ReviewerScreen({ reviewerId }: { reviewerId: string }) {
       <StatePanel
         title={loading ? "Loading sample reviewer…" : "Reviewer not found"}
         description={
-          loading ? "Reading from the in-memory adapter." : "This sample reviewer is unavailable."
+          loading ? "Reading from the local database." : "This sample reviewer is unavailable."
         }
         action={
           !loading ? (

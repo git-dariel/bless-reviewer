@@ -1,7 +1,8 @@
-param([int]$Port = 9223, [int]$AppPort = 3000)
+param([int]$Port = 9223, [int]$AppPort = 3000, [string]$VerifyResultId)
 
 $ErrorActionPreference = 'Stop'
 $baseUrl = "http://localhost:$AppPort"
+$attemptId = "phase3-smoke-$([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())"
 
 function Invoke-Cdp {
   param(
@@ -33,10 +34,24 @@ function Invoke-Cdp {
   }
 }
 
+if ($VerifyResultId) {
+  $resultUrl = "$baseUrl/results/$VerifyResultId"
+  $target = Invoke-RestMethod -Method Put -Uri "http://127.0.0.1:$Port/json/new?$([Uri]::EscapeDataString($resultUrl))"
+  $socket = [System.Net.WebSockets.ClientWebSocket]::new()
+  $socket.ConnectAsync([Uri]$target.webSocketDebuggerUrl, [Threading.CancellationToken]::None).GetAwaiter().GetResult()
+  $id = 1; Invoke-Cdp -Socket $socket -Id $id -Method 'Page.enable' | Out-Null
+  $id++; Invoke-Cdp -Socket $socket -Id $id -Method 'Page.navigate' -Params @{ url = $resultUrl } | Out-Null
+  Start-Sleep -Milliseconds 2000
+  $id++; $result = Invoke-Cdp -Socket $socket -Id $id -Method 'Runtime.evaluate' -Params @{ expression = 'JSON.stringify({path:location.pathname,score:document.body.innerText.includes("100%"),review:Boolean(document.querySelector("a[href*=review]")),title:document.body.innerText.includes("Nice work")})'; returnByValue = $true }
+  Write-Output "reopen-smoke $($result.result.value)"
+  $socket.Dispose()
+  exit 0
+}
+
 $cases = @(
   @{ Name = '390x844-home.png'; Width = 390; Height = 844; Url = "$baseUrl/" },
   @{ Name = '820x1180-configure.png'; Width = 820; Height = 1180; Url = "$baseUrl/reviewers/new" },
-  @{ Name = '1180x820-quiz.png'; Width = 1180; Height = 820; Url = "$baseUrl/quiz/networking-50" },
+  @{ Name = '1180x820-quiz.png'; Width = 1180; Height = 820; Url = "$baseUrl/quiz/$attemptId" },
   @{ Name = '1440x900-results.png'; Width = 1440; Height = 900; Url = "$baseUrl/results/result-42" }
 )
 
@@ -59,7 +74,7 @@ foreach ($case in $cases) {
   $socket.Dispose()
 }
 
-$quizUrl = "$baseUrl/quiz/networking-50"
+$quizUrl = "$baseUrl/quiz/$attemptId"
 $quizTarget = Invoke-RestMethod -Method Put -Uri "http://127.0.0.1:$Port/json/new?$([Uri]::EscapeDataString($quizUrl))"
 $quizSocket = [System.Net.WebSockets.ClientWebSocket]::new()
 $quizSocket.ConnectAsync([Uri]$quizTarget.webSocketDebuggerUrl, [Threading.CancellationToken]::None).GetAwaiter().GetResult()
@@ -90,6 +105,10 @@ Invoke-QuizExpression '([...document.querySelectorAll("button")].find(b=>b.textC
 Start-Sleep -Milliseconds 120
 $multi = Invoke-QuizExpression 'JSON.stringify({feedback:document.body.innerText.includes("TCP establishes a connection"),checked:[...document.querySelectorAll("input[type=checkbox]")].filter(i=>i.checked).length})'
 
+$id++; Invoke-Cdp -Socket $quizSocket -Id $id -Method 'Page.reload' | Out-Null
+Start-Sleep -Milliseconds 1800
+$resume = Invoke-QuizExpression 'JSON.stringify({feedback:document.body.innerText.includes("TCP establishes a connection"),locked:[...document.querySelectorAll("input[type=checkbox]")].every(i=>i.disabled),position:[...document.querySelectorAll("header span")].map(s=>s.textContent).find(t=>t.includes("/"))})'
+
 Invoke-QuizExpression '([...document.querySelectorAll("button")].find(b=>b.textContent.includes("Next"))).click()' | Out-Null
 Start-Sleep -Milliseconds 100
 foreach ($pair in @(@('DNS','Resolves names to IP addresses'),@('Router','Forwards packets between networks'),@('TCP','Provides reliable transport'))) {
@@ -107,8 +126,11 @@ Start-Sleep -Milliseconds 100
 Invoke-QuizExpression '([...document.querySelectorAll("button")].find(b=>b.textContent.trim().endsWith("False"))).click()' | Out-Null
 Start-Sleep -Milliseconds 120
 $trueFalse = Invoke-QuizExpression 'JSON.stringify({feedback:document.body.innerText.includes("UDP is connectionless"),resultsEnabled:![...document.querySelectorAll("button")].find(b=>b.textContent.includes("View results")).disabled})'
+$id++; Invoke-Cdp -Socket $quizSocket -Id $id -Method 'Runtime.evaluate' -Params @{ expression = '([...document.querySelectorAll("button")].find(b=>b.textContent.includes("View results"))).click()'; returnByValue = $true } | Out-Null
+Start-Sleep -Milliseconds 1000
+$result = Invoke-QuizExpression 'JSON.stringify({path:location.pathname,score:document.body.innerText.includes("100%"),review:Boolean(document.querySelector("a[href*=review]"))})'
 
-Write-Output "quiz-smoke mcq=$($mcq.result.value) multi=$($multi.result.value) matching=$($matching.result.value) trueFalse=$($trueFalse.result.value)"
+Write-Output "quiz-smoke mcq=$($mcq.result.value) multi=$($multi.result.value) resume=$($resume.result.value) matching=$($matching.result.value) trueFalse=$($trueFalse.result.value) result=$($result.result.value)"
 $quizSocket.Dispose()
 
 foreach ($modeCase in @(

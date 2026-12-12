@@ -43,6 +43,7 @@ export function QuizScreen({ attemptId }: { attemptId: string }) {
   const moveAttemptCursor = useStudyStore((state) => state.moveAttemptCursor);
   const finishAttempt = useStudyStore((state) => state.finishAttempt);
   const [loadError, setLoadError] = useState<string>();
+  const [saveError, setSaveError] = useState<string>();
   const [draftMulti, setDraftMulti] = useState<string[]>([]);
   const [pairs, setPairs] = useState<Record<string, string>>({});
   const [activeTerm, setActiveTerm] = useState<string>();
@@ -94,22 +95,43 @@ export function QuizScreen({ attemptId }: { attemptId: string }) {
   const committed = Boolean(answer);
 
   async function finishAnswer(selection: AnswerSelection) {
-    await commitAttemptAnswer(attempt.id, question.id, selection);
-    window.setTimeout(() => feedbackRef.current?.focus(), 30);
+    try {
+      setSaveError(undefined);
+      await commitAttemptAnswer(attempt.id, question.id, selection);
+      window.setTimeout(() => feedbackRef.current?.focus(), 30);
+    } catch (error) {
+      setSaveError(
+        error instanceof Error ? error.message : "This answer could not be saved locally.",
+      );
+    }
   }
 
   async function changeQuestion(next: number) {
-    await moveAttemptCursor(attempt.id, next);
-    setDraftMulti([]);
-    setPairs({});
-    setActiveTerm(undefined);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    window.setTimeout(() => headingRef.current?.focus(), 30);
+    try {
+      setSaveError(undefined);
+      await moveAttemptCursor(attempt.id, next);
+      setDraftMulti([]);
+      setPairs({});
+      setActiveTerm(undefined);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.setTimeout(() => headingRef.current?.focus(), 30);
+    } catch (error) {
+      setSaveError(
+        error instanceof Error ? error.message : "Your quiz position could not be saved.",
+      );
+    }
   }
 
   async function viewResults() {
-    await finishAttempt(attempt.id);
-    router.push(`/results/${attempt.id}`);
+    try {
+      setSaveError(undefined);
+      await finishAttempt(attempt.id);
+      router.push(`/results/${attempt.id}`);
+    } catch (error) {
+      setSaveError(
+        error instanceof Error ? error.message : "The result could not be saved locally.",
+      );
+    }
   }
 
   return (
@@ -208,6 +230,14 @@ export function QuizScreen({ attemptId }: { attemptId: string }) {
             </div>
           </div>
         ) : null}
+        {saveError ? (
+          <p
+            role="alert"
+            className="mt-4 rounded-xl bg-error-soft p-3 text-sm font-bold text-error-ink"
+          >
+            {saveError}
+          </p>
+        ) : null}
       </main>
 
       <footer className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/95 px-4 py-3 backdrop-blur">
@@ -245,8 +275,8 @@ export function QuizScreen({ attemptId }: { attemptId: string }) {
           <DialogHeader>
             <DialogTitle>Save and leave this quiz?</DialogTitle>
             <DialogDescription>
-              Your current position and every committed answer are held by the frontend repository
-              adapter. Durable browser storage will be added in Phase 03.
+              Your current position, question order, and every committed answer are saved in this
+              browser&apos;s local database.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

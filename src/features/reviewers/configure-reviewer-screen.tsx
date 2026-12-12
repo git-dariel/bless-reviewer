@@ -77,20 +77,20 @@ export function ConfigureReviewerScreen() {
     setCount(Number.isInteger(parsed) ? parsed : 0);
   }
 
-  function requestGeneration() {
+  async function requestGeneration() {
     setSubmitted(true);
     if (!validation.success) return;
     if (mode === "online") {
       setConsent(true);
       return;
     }
-    saveConfig(draft);
+    await saveConfig(draft);
     router.push("/reviewers/generating");
   }
 
-  function grantConsent() {
+  async function grantConsent() {
     const consented = reviewerConfigSchema.parse({ ...draft, onlineConsent: true });
-    saveConfig(consented);
+    await saveConfig(consented);
     setConsent(false);
     router.push("/reviewers/generating");
   }
@@ -258,7 +258,7 @@ export function ConfigureReviewerScreen() {
         <Button variant="outline" asChild>
           <Link href="/modules/networking-fundamentals">Back</Link>
         </Button>
-        <Button size="lg" disabled={!validation.success} onClick={requestGeneration}>
+        <Button size="lg" disabled={!validation.success} onClick={() => void requestGeneration()}>
           <Sparkles /> Generate sample reviewer
         </Button>
       </div>
@@ -276,15 +276,14 @@ export function ConfigureReviewerScreen() {
           <div className="rounded-xl bg-muted p-4 text-sm">
             <p className="font-bold">Nothing will be transmitted in Phase 02.</p>
             <p className="mt-1 text-muted-foreground">
-              Consent is stored only on this in-memory mock job and is never a silent global
-              fallback.
+              Consent is stored only on this local mock job and is never a silent global fallback.
             </p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConsent(false)}>
               Cancel
             </Button>
-            <Button onClick={grantConsent}>
+            <Button onClick={() => void grantConsent()}>
               <BookCheck /> I consent for this mock job
             </Button>
           </DialogFooter>

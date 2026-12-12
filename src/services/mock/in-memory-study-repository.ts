@@ -7,6 +7,7 @@ import type {
   ReviewerDetail,
   ReviewerSummary,
 } from "@/domain/study";
+import type { ModuleEntity, ReviewerEntity } from "@/domain/local-data";
 import { demoModule, demoQuestions, demoReviewers } from "@/fixtures/study-demo";
 
 const clone = <T>(value: T): T => structuredClone(value);
@@ -39,6 +40,17 @@ export class InMemoryStudyRepository implements StudyRepository {
   private attempts: QuizAttempt[] = [];
   private revision = 1;
 
+  async createModule(moduleRecord: ModuleEntity) {
+    this.modules.push({
+      id: moduleRecord.id,
+      title: moduleRecord.title,
+      description: moduleRecord.description,
+      documentCount: 0,
+      topicCount: moduleRecord.topicCount,
+      updatedLabel: "Just now",
+    });
+  }
+
   async listModules() {
     return clone(this.modules);
   }
@@ -56,9 +68,29 @@ export class InMemoryStudyRepository implements StudyRepository {
     );
   }
 
+  async createReviewer(reviewer: ReviewerEntity, questions: Question[]) {
+    const moduleRecord = this.modules.find((item) => item.id === reviewer.moduleId);
+    if (!moduleRecord) throw new Error("Module not found");
+    this.reviewers.push({
+      id: reviewer.id,
+      moduleId: reviewer.moduleId,
+      title: reviewer.title,
+      moduleTitle: moduleRecord.title,
+      questionCount: reviewer.config.questionCount,
+      updatedLabel: "Just now",
+      questions: clone(questions),
+    });
+  }
+
   async getReviewer(id: string) {
     const reviewer = this.reviewers.find((item) => item.id === id);
     return reviewer ? clone(reviewer) : undefined;
+  }
+
+  async renameReviewer(id: string, title: string) {
+    const reviewer = this.reviewers.find((item) => item.id === id);
+    if (!reviewer) throw new Error("Reviewer not found");
+    reviewer.title = title;
   }
 
   async renameModule(id: string, title: string) {
@@ -102,6 +134,11 @@ export class InMemoryStudyRepository implements StudyRepository {
     reviewer.questions = reviewer.questions.filter((item) => item.id !== questionId);
   }
 
+  async deleteReviewer(id: string) {
+    this.reviewers = this.reviewers.filter((item) => item.id !== id);
+    this.attempts = this.attempts.filter((item) => item.reviewerId !== id);
+  }
+
   async getAttempt(id: string) {
     const attempt = this.attempts.find((item) => item.id === id);
     return attempt ? clone(attempt) : undefined;
@@ -116,4 +153,10 @@ export class InMemoryStudyRepository implements StudyRepository {
     if (index < 0) this.attempts.push(clone(attempt));
     else this.attempts[index] = clone(attempt);
   }
+
+  async deleteAttempt(id: string) {
+    this.attempts = this.attempts.filter((item) => item.id !== id);
+  }
+
+  async seedIfEmpty() {}
 }
