@@ -1,26 +1,143 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-blush: var(--blush);
+  --color-pink-ink: var(--pink-ink);
+  --color-sage: var(--sage);
+  --color-sage-soft: var(--sage-soft);
+  --color-success-ink: var(--success-ink);
+  --color-error-soft: var(--error-soft);
+  --color-error-ink: var(--error-ink);
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-jakarta);
+  --radius-sm: calc(var(--radius) * 0.65);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.25);
+  --radius-2xl: calc(var(--radius) * 1.5);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  --background: #fffaf8;
+  --foreground: #343039;
+  --card: #ffffff;
+  --card-foreground: #343039;
+  --popover: #ffffff;
+  --popover-foreground: #343039;
+  --primary: #ecaec7;
+  --primary-foreground: #612b44;
+  --secondary: #fbe5ee;
+  --secondary-foreground: #803b5b;
+  --muted: #f7f1f3;
+  --muted-foreground: #6f6269;
+  --accent: #e5f2e5;
+  --accent-foreground: #355e3d;
+  --destructive: #b84b58;
+  --border: #e7dce1;
+  --input: #e7dce1;
+  --ring: #9b456b;
+  --blush: #fbe5ee;
+  --pink-ink: #803b5b;
+  --sage: #a3c4a1;
+  --sage-soft: #e5f2e5;
+  --success-ink: #355e3d;
+  --error-soft: #fce7e9;
+  --error-ink: #923f49;
+  --radius: 0.875rem;
+  --sidebar: #fff7f8;
+  --sidebar-foreground: #343039;
+  --sidebar-primary: #ecaec7;
+  --sidebar-primary-foreground: #612b44;
+  --sidebar-accent: #fbe5ee;
+  --sidebar-accent-foreground: #803b5b;
+  --sidebar-border: #eadde2;
+  --sidebar-ring: #9b456b;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply bg-background font-sans;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply min-h-svh bg-background text-foreground;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--ring) 55%, transparent);
+    outline-offset: 2px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer utilities {
+  .safe-bottom {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+  .soft-shadow {
+    box-shadow: 0 12px 35px rgb(97 43 68 / 0.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 639px) {
+  a.flex.min-h-20 {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    gap: 0.75rem;
+  }
 }
