@@ -8,5 +8,6 @@ Execute phases in order. Phase 01 is exclusively UI/UX with mocks; owner reviews
 | --- | --- | --- |
 | 01 — UI/UX | Approved | Owner approval recorded 2026-12-12; see `01-UI-UX.md`. |
 | 02 — Frontend | Approved | Owner approval recorded 2026-12-13; see `02-FRONTEND.md`. |
-| 03 — Local backend | Complete — awaiting owner review | IndexedDB persistence and verification recorded in `03-LOCAL-BACKEND.md`. |
-| 04–08 | Not started | Later phases remain out of scope. |
+| 03 — Local backend | Approved | Owner approval recorded 2026-12-13; see `03-LOCAL-BACKEND.md`. |
+| 04 — Document engine | Implemented — awaiting owner review | Local extraction/OCR, persistence, UI integration, automated checks, browser evidence, and remaining fixture/iPad limitations are recorded in `04-DOCUMENT-ENGINE.md`. |
+| 05–08 | Not started | Later phases remain out of scope. |

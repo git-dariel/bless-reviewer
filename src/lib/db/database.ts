@@ -12,7 +12,7 @@ import type {
 } from "@/domain/local-data";
 
 export const DATABASE_NAME = "study-bloom-local";
-export const DATABASE_VERSION = 2;
+export const DATABASE_VERSION = 3;
 
 const versionOneStores = {
   modules: "id,updatedAt",
@@ -36,6 +36,11 @@ const versionTwoStores = {
   answers: "[attemptId+revisionId],attemptId,revisionId,correct",
   jobs: "id,status,updatedAt,moduleId,reviewerId",
   settings: "key",
+};
+
+const versionThreeStores = {
+  ...versionTwoStores,
+  documents: "id,moduleId,[moduleId+createdAt],extractionStatus,createdAt,contentHash",
 };
 
 export class StudyDatabase extends Dexie {
@@ -77,6 +82,23 @@ export class StudyDatabase extends Dexie {
               }),
           ),
         );
+      });
+    this.version(3)
+      .stores(versionThreeStores)
+      .upgrade(async (transaction) => {
+        await transaction
+          .table("documents")
+          .toCollection()
+          .modify((record: Record<string, unknown>) => {
+            record.schemaVersion = DATABASE_VERSION;
+            record.processingProgress = record.extractionStatus === "completed" ? 100 : 0;
+          });
+        await transaction
+          .table("chunks")
+          .toCollection()
+          .modify((record: Record<string, unknown>) => {
+            record.schemaVersion = DATABASE_VERSION;
+          });
       });
   }
 }
@@ -125,4 +147,4 @@ export function toLocalDatabaseError(error: unknown, fallback: string) {
   return new LocalDatabaseError("unknown", fallback, { cause: error });
 }
 
-export { versionOneStores, versionTwoStores };
+export { versionOneStores, versionTwoStores, versionThreeStores };

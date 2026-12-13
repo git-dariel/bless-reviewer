@@ -7,9 +7,11 @@ import { DexieStudyRepository } from "@/services/local/dexie-study-repository";
 import { LocalCapabilityService } from "@/services/local/local-capability-service";
 import { PersistentGenerationService } from "@/services/local/persistent-generation-service";
 import { MockGenerationService } from "@/services/mock/mock-generation-service";
+import { LocalDocumentProcessingService } from "@/services/local/local-document-processing-service";
 
 export const studyRepository = new DexieStudyRepository();
 export const documentRepository = new DexieDocumentRepository();
+export const documentProcessingService = new LocalDocumentProcessingService(documentRepository);
 export const generationJobRepository = new DexieGenerationJobRepository();
 export const settingsRepository = new DexieSettingsRepository();
 export const storageService = new BrowserStorageService();

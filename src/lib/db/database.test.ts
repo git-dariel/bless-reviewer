@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 describe("StudyDatabase schema", () => {
-  it("creates every Phase 03 table at the current schema version", async () => {
+  it("creates every local table at the current schema version", async () => {
     const database = createDatabase();
     await database.open();
     expect(database.verno).toBe(DATABASE_VERSION);
@@ -40,9 +40,10 @@ describe("StudyDatabase schema", () => {
     expect(database.documents.schema.indexes.map((index) => index.name)).toContain(
       "[moduleId+createdAt]",
     );
+    expect(database.documents.schema.indexes.map((index) => index.name)).toContain("contentHash");
   });
 
-  it("upgrades legacy v1 records atomically to v2", async () => {
+  it("upgrades legacy v1 records atomically to the current version", async () => {
     const factory = new IDBFactory();
     const name = `migration-${crypto.randomUUID()}`;
     const legacy = new Dexie(name, { indexedDB: factory, IDBKeyRange });
@@ -61,6 +62,6 @@ describe("StudyDatabase schema", () => {
     openDatabases.push(database);
     await database.open();
     expect((await database.modules.get("legacy-module"))?.schemaVersion).toBe(DATABASE_VERSION);
-    expect(database.verno).toBe(2);
+    expect(database.verno).toBe(DATABASE_VERSION);
   });
 });

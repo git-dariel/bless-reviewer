@@ -20,6 +20,11 @@ import type {
   SettingEntity,
   StorageSnapshot,
 } from "@/domain/local-data";
+export type ProcessingProgress = {
+  documentId: string;
+  progress: number;
+  stage: string;
+};
 
 export interface StudyRepository {
   createModule(module: ModuleEntity): Promise<void>;
@@ -44,10 +49,24 @@ export interface DocumentRepository {
   create(document: DocumentEntity): Promise<void>;
   get(id: string): Promise<DocumentEntity | undefined>;
   listByModule(moduleId: string): Promise<DocumentEntity[]>;
+  findByContentHash(contentHash: string): Promise<DocumentEntity | undefined>;
   update(document: DocumentEntity): Promise<void>;
   delete(id: string): Promise<void>;
   replaceChunks(documentId: string, chunks: ChunkEntity[]): Promise<void>;
+  saveProcessingResult(document: DocumentEntity, chunks: ChunkEntity[]): Promise<void>;
   listChunks(documentId: string): Promise<ChunkEntity[]>;
+}
+
+export interface DocumentProcessingService {
+  process(
+    documentId: string,
+    options?: { signal?: AbortSignal; onProgress?: (progress: ProcessingProgress) => void },
+  ): Promise<DocumentEntity>;
+  retry(
+    documentId: string,
+    options?: { signal?: AbortSignal; onProgress?: (progress: ProcessingProgress) => void },
+  ): Promise<DocumentEntity>;
+  correctExtractedText(documentId: string, text: string): Promise<DocumentEntity>;
 }
 
 export interface GenerationJobRepository {

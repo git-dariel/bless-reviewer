@@ -23,6 +23,10 @@ export class DexieDocumentRepository implements DocumentRepository {
     return this.database().documents.where("moduleId").equals(moduleId).sortBy("createdAt");
   }
 
+  async findByContentHash(contentHash: string) {
+    return this.database().documents.where("contentHash").equals(contentHash).first();
+  }
+
   async update(document: DocumentEntity) {
     try {
       await this.database().documents.put(structuredClone(document));
@@ -49,6 +53,22 @@ export class DexieDocumentRepository implements DocumentRepository {
       await db.chunks.where("documentId").equals(documentId).delete();
       if (chunks.length) await db.chunks.bulkPut(structuredClone(chunks));
     });
+  }
+
+  async saveProcessingResult(document: DocumentEntity, chunks: ChunkEntity[]) {
+    if (chunks.some((chunk) => chunk.documentId !== document.id)) {
+      throw new Error("Every chunk must belong to the selected document");
+    }
+    const db = this.database();
+    try {
+      await db.transaction("rw", [db.documents, db.chunks], async () => {
+        await db.documents.put(structuredClone(document));
+        await db.chunks.where("documentId").equals(document.id).delete();
+        if (chunks.length) await db.chunks.bulkPut(structuredClone(chunks));
+      });
+    } catch (error) {
+      throw toLocalDatabaseError(error, "Unable to save the extracted document text locally.");
+    }
   }
 
   async listChunks(documentId: string) {

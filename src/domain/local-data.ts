@@ -17,7 +17,19 @@ export type ModuleEntity = {
   schemaVersion: number;
 };
 
-export type ExtractionStatus = "stored" | "pending" | "processing" | "completed" | "failed";
+export type ExtractionStatus =
+  "stored" | "pending" | "processing" | "completed" | "cancelled" | "failed";
+
+export type DocumentFormat = "pdf" | "docx" | "png" | "jpeg" | "txt" | "heic";
+export type ExtractionMethod = "embedded-text" | "ocr" | "plain-text" | "docx";
+
+export type DocumentSection = {
+  id: string;
+  title: string;
+  text: string;
+  order: number;
+  pageNumber?: number;
+};
 
 export type DocumentEntity = {
   id: string;
@@ -26,7 +38,16 @@ export type DocumentEntity = {
   mime: string;
   size: number;
   blob: Blob;
+  format?: DocumentFormat;
+  contentHash?: string;
   extractionStatus: ExtractionStatus;
+  processingProgress?: number;
+  processingStage?: string;
+  pageCount?: number;
+  extractedText?: string;
+  sections?: DocumentSection[];
+  topics?: string[];
+  processedAt?: string;
   createdAt: string;
   updatedAt: string;
   error?: string;
@@ -37,6 +58,10 @@ export type ChunkEntity = {
   id: string;
   documentId: string;
   pageOrSection: string;
+  documentName?: string;
+  pageNumber?: number;
+  sectionName?: string;
+  extractionMethod?: ExtractionMethod;
   text: string;
   order: number;
   createdAt: string;
