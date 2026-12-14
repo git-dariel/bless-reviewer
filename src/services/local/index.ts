@@ -5,8 +5,6 @@ import { DexieGenerationJobRepository } from "@/services/local/dexie-job-reposit
 import { DexieSettingsRepository } from "@/services/local/dexie-settings-repository";
 import { DexieStudyRepository } from "@/services/local/dexie-study-repository";
 import { LocalCapabilityService } from "@/services/local/local-capability-service";
-import { PersistentGenerationService } from "@/services/local/persistent-generation-service";
-import { LocalGenerationService } from "@/services/local/local-generation-service";
 import { LocalDocumentProcessingService } from "@/services/local/local-document-processing-service";
 
 export const studyRepository = new DexieStudyRepository();
@@ -17,7 +15,3 @@ export const settingsRepository = new DexieSettingsRepository();
 export const storageService = new BrowserStorageService();
 export const backupService = new VersionedBackupService();
 export const capabilityService = new LocalCapabilityService();
-export const generationService = new PersistentGenerationService(
-  new LocalGenerationService(documentRepository, studyRepository),
-  generationJobRepository,
-);

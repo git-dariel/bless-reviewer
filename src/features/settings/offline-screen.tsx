@@ -23,18 +23,14 @@ export function OfflineScreen() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `study-bloom-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `bless-backup-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     URL.revokeObjectURL(url);
     setMessage("Backup exported.");
   }
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <PageHeading
-        eyebrow="Local resources"
-        title="Offline Manager"
-        description="Review browser storage, document tools, backups, and current offline readiness. No model download or GPU is required."
-      />
+      <PageHeading title="Offline Manager" />
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
           <CardHeader>
@@ -103,15 +99,6 @@ export function OfflineScreen() {
           </CardContent>
         </Card>
       </div>
-      <Card>
-        <CardContent className="pt-6 text-sm text-muted-foreground">
-          <strong>Obsolete AI resources:</strong> Study Bloom no longer creates or manages model
-          downloads. Existing browser cache entries from earlier development builds are not deleted
-          automatically because ownership cannot be proven safely; clearing site cache through
-          browser settings may remove app resources and should be done only after exporting a
-          backup.
-        </CardContent>
-      </Card>
     </div>
   );
 }

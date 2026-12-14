@@ -1,6 +1,6 @@
 export const IMPORT_BATCH_STORAGE_KEY = "study-bloom:active-import-batch";
 
-export type ReviewerWorkflow = "existing-reviewer" | "study-materials";
+export type ReviewerWorkflow = "existing-reviewer";
 export type ActiveImportBatch = {
   moduleId: string;
   documentIds: string[];
@@ -25,10 +25,7 @@ export function readActiveImportBatch() {
     return {
       moduleId: candidate.moduleId,
       documentIds: candidate.documentIds.filter((id): id is string => typeof id === "string"),
-      workflow:
-        candidate.workflow === "existing-reviewer" || candidate.workflow === "study-materials"
-          ? candidate.workflow
-          : undefined,
+      workflow: candidate.workflow === "existing-reviewer" ? "existing-reviewer" : undefined,
     };
   } catch {
     return undefined;

@@ -68,7 +68,7 @@ export function SettingsScreen() {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `study-bloom-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      anchor.download = `bless-backup-${new Date().toISOString().slice(0, 10)}.json`;
       anchor.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setMessage(
@@ -122,11 +122,7 @@ export function SettingsScreen() {
 
   return (
     <div>
-      <PageHeading
-        eyebrow="App and local data"
-        title="Settings"
-        description="Manage study behavior, offline resources, backups, and data stored on this device."
-      />
+      <PageHeading title="Settings" />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
@@ -180,7 +176,7 @@ export function SettingsScreen() {
               type="file"
               accept="application/json,.json"
               className="sr-only"
-              aria-label="Choose Study Bloom backup"
+              aria-label="Choose Bless backup"
               onChange={(event) => void selectBackup(event.target.files?.[0])}
             />
             <div className="mt-5 flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">

@@ -1,4 +1,5 @@
-import { HistoryScreen } from "@/features/history/history-screen";
-export default function Page() {
-  return <HistoryScreen />;
+import { redirect } from "next/navigation";
+
+export default function HistoryPage() {
+  redirect("/library");
 }

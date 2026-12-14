@@ -42,16 +42,23 @@ export function parseStandardizedReviewer(raw: string): ReviewerDocument {
   const text = normalizeText(raw);
   const errors: string[] = [];
   const warnings: string[] = [];
-  if (new RegExp(`^${STUDY_BLOOM_FORMAT.guideMarker}:`, "im").test(text))
+  if (
+    new RegExp(
+      `^(?:${STUDY_BLOOM_FORMAT.guideMarker}|${STUDY_BLOOM_FORMAT.legacyGuideMarker}):`,
+      "im",
+    ).test(text)
+  )
     return {
       questions: [],
       warnings,
       errors: ["Template guides cannot be imported as completed reviewers."],
     };
-  const version = Number(text.match(/^STUDY[_ ]BLOOM[_ ]REVIEWER\s*:\s*(\d+)/im)?.[1]);
-  if (!version) errors.push("Missing Study Bloom format marker.");
+  const version = Number(
+    text.match(/^(?:BLESS[_ ]REVIEWER|STUDY[_ ]BLOOM[_ ]REVIEWER)\s*:\s*(\d+)/im)?.[1],
+  );
+  if (!version) errors.push("Missing Bless Reviewer Format marker.");
   else if (version !== STUDY_BLOOM_FORMAT.version)
-    errors.push(`Unsupported Study Bloom Reviewer Format v${version}. This app supports v1.`);
+    errors.push(`Unsupported Bless Reviewer Format v${version}. This app supports v1.`);
   if (!new RegExp(`^${STUDY_BLOOM_FORMAT.endReviewer}$`, "im").test(text))
     errors.push("Missing END_REVIEWER marker.");
 
@@ -78,9 +85,16 @@ export function parseStandardizedReviewer(raw: string): ReviewerDocument {
       if (!get(required)) localErrors.push(`Missing ${required}.`);
     if (ids.has(originalId)) localErrors.push("Duplicate question ID.");
     ids.add(originalId);
-    const options = [...fields.entries()]
+    const parsedOptions = [...fields.entries()]
       .filter(([key]) => /^OPTION_[A-Z0-9]+$/.test(key))
       .map(([key, value]) => ({ id: key.replace("OPTION_", ""), text: value[0] }));
+    const options =
+      canonicalType === "TRUE_FALSE" && parsedOptions.length === 0
+        ? [
+            { id: "TRUE", text: "True" },
+            { id: "FALSE", text: "False" },
+          ]
+        : parsedOptions;
     const answers = (get("ANSWER") ?? "")
       .split(",")
       .map((item) => item.trim())

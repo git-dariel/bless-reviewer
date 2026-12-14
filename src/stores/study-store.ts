@@ -24,7 +24,6 @@ import type {
 import {
   capabilityService,
   generationJobRepository,
-  generationService,
   settingsRepository,
   studyRepository,
 } from "@/services/local";
@@ -72,11 +71,6 @@ type StudyState = {
   ) => Promise<void>;
   moveAttemptCursor: (attemptId: string, cursor: number) => Promise<void>;
   finishAttempt: (attemptId: string) => Promise<void>;
-  startGeneration: () => Promise<void>;
-  advanceGeneration: () => Promise<void>;
-  cancelGeneration: () => Promise<void>;
-  retryGeneration: () => Promise<void>;
-  acceptPartialGeneration: () => Promise<void>;
 };
 
 export const useStudyStore = create<StudyState>((set, get) => ({
@@ -351,50 +345,5 @@ export const useStudyStore = create<StudyState>((set, get) => ({
     const next = completeAttempt(attempt);
     await studyRepository.saveAttempt(next);
     set((state) => ({ attempts: { ...state.attempts, [attemptId]: next } }));
-  },
-
-  startGeneration: async () => {
-    set({ busy: true, error: undefined });
-    try {
-      const moduleId = get().activeModuleId;
-      if (!moduleId) throw new Error("Choose a module before generating a reviewer.");
-      const generationJob = await generationService.start(get().config, moduleId);
-      set({ generationJob, busy: false });
-    } catch (error) {
-      set({
-        error: error instanceof Error ? error.message : "Local generation could not start.",
-        busy: false,
-      });
-    }
-  },
-  advanceGeneration: async () => {
-    const job = get().generationJob;
-    if (!job || job.status !== "running") return;
-    try {
-      const next = await generationService.advance(job);
-      const currentStatus = get().generationJob?.status;
-      if (currentStatus === "cancelled" || currentStatus === "partial") return;
-      set({ generationJob: next, error: undefined });
-    } catch (error) {
-      const currentStatus = get().generationJob?.status;
-      if (currentStatus === "cancelled" || currentStatus === "partial") return;
-      const message = error instanceof Error ? error.message : "Local generation failed.";
-      set({ generationJob: await generationService.fail(job, message), error: message });
-    }
-  },
-  cancelGeneration: async () => {
-    const job = get().generationJob;
-    if (!job) return;
-    set({ generationJob: await generationService.cancel(job) });
-  },
-  retryGeneration: async () => {
-    const job = get().generationJob;
-    if (!job) return;
-    set({ generationJob: await generationService.retry(job) });
-  },
-  acceptPartialGeneration: async () => {
-    const job = get().generationJob;
-    if (!job) return;
-    set({ generationJob: await generationService.acceptPartial(job) });
   },
 }));

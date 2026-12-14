@@ -5,8 +5,8 @@ import {
   determineDocumentType,
   parseExamination,
   parseStandardizedReviewer,
-  ReviewerEngine,
   transformReviewerQuestions,
+  validateReviewer,
 } from "@/engines/reviewer";
 
 describe("document classification and extraction", () => {
@@ -105,24 +105,75 @@ describe("Study Bloom Reviewer Format v1", () => {
     expect(parsed.errors.join(" ")).toMatch(/unsupported/i);
     expect(parsed.errors.join(" ")).toMatch(/parsed 0/i);
   });
-});
 
-describe("deterministic construction", () => {
-  it("constructs only when source-supported distractors exist", () => {
-    const input = {
-      documentId: "doc",
-      documentName: "notes.txt",
-      text: "",
-      chunks: [
-        {
-          id: "c1",
-          location: "Section 1",
-          text: "DNS is a system that resolves domain names. DHCP is a protocol that assigns IP addresses. ARP is a protocol that maps IP addresses to MAC addresses. HTTP is a protocol that transfers web resources.",
-        },
-      ],
-    };
-    const questions = new ReviewerEngine().construct(input, ["mcq"], "easy");
-    expect(questions.length).toBeGreaterThan(0);
-    expect(questions[0].source.chunkId).toBe("c1");
+  it("preserves distinct symbolic C++ operators and detects genuine duplicate options", () => {
+    const symbolic = parseStandardizedReviewer(
+      `BLESS_REVIEWER: 1
+TITLE: C++ Operators
+SUBJECT: Computer Science
+LANGUAGE: English
+TOTAL_QUESTIONS: 2
+TOTAL_POINTS: 2
+BEGIN_QUESTION
+ID: Q11
+TYPE: MULTIPLE_CHOICE
+POINTS: 1
+QUESTION: Which operator accesses an identifier within a namespace, as in std::cout?
+OPTION_A: ::
+OPTION_B: <<
+OPTION_C: %
+OPTION_D: =
+ANSWER: A
+END_QUESTION
+BEGIN_QUESTION
+ID: Q12
+TYPE: MULTIPLE_CHOICE
+POINTS: 1
+QUESTION: Duplicate prose option test
+OPTION_A: Dynamic Host Configuration Protocol
+OPTION_B: dynamic host configuration protocol.
+OPTION_C: Domain Name System
+OPTION_D: Address Resolution Protocol
+ANSWER: C
+END_QUESTION
+END_REVIEWER`,
+    );
+    const validated = validateReviewer(symbolic);
+    expect(validated.questions[0].status).toBe("structurally_validated");
+    expect(validated.questions[0].warnings).toEqual([]);
+    expect(validated.questions[0].blockingErrors).toEqual([]);
+    expect(validated.questions[1].warnings).toContain("Answer options must be unique.");
+  });
+
+  it("synthesizes True/False options for standardized TRUE_FALSE questions and transforms cleanly", () => {
+    const parsed = parseStandardizedReviewer(
+      `BLESS_REVIEWER: 1
+TITLE: C++ Basics
+SUBJECT: Computer Science
+LANGUAGE: English
+TOTAL_QUESTIONS: 1
+TOTAL_POINTS: 1
+BEGIN_QUESTION
+ID: Q002
+TYPE: TRUE_FALSE
+POINTS: 1
+QUESTION: C++ is a compiled language.
+ANSWER: TRUE
+END_QUESTION
+END_REVIEWER`,
+    );
+    const validated = validateReviewer(parsed);
+    expect(validated.questions[0].status).toBe("structurally_validated");
+    expect(validated.questions[0].options).toEqual([
+      { id: "TRUE", text: "True" },
+      { id: "FALSE", text: "False" },
+    ]);
+    const appQuestions = transformReviewerQuestions({
+      records: validated.questions,
+      reviewerId: "rev-tf",
+      documentName: "cpp.pdf",
+    });
+    expect(appQuestions[0].type).toBe("true_false");
+    expect("options" in appQuestions[0] && appQuestions[0].options).toHaveLength(2);
   });
 });

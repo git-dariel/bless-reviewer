@@ -13,8 +13,24 @@ const headingFont = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Study Bloom — Offline Study Companion",
-  description: "Turn your learning materials into focused, source-grounded practice.",
+  title: {
+    default: "Bless — Offline Study Companion",
+    template: "%s · Bless",
+  },
+  description:
+    "Import existing reviewers or prepare custom study prompts locally with Bless. Private, offline-ready practice without an account.",
+  applicationName: "Bless",
+  icons: {
+    icon: "/brand/bless-icon.svg",
+    apple: "/brand/bless-icon.svg",
+  },
+  openGraph: {
+    title: "Bless — Offline Study Companion",
+    description:
+      "Import existing reviewers or prepare custom study prompts locally with Bless.",
+    siteName: "Bless",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -277,7 +277,7 @@ async function parseBackup(file: Blob) {
     if (error instanceof LocalDatabaseError) throw error;
     throw new LocalDatabaseError(
       "invalid_backup",
-      "The selected file is not a valid Study Bloom backup.",
+      "The selected file is not a valid Bless backup.",
       { cause: error },
     );
   }

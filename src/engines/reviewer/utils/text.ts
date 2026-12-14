@@ -43,6 +43,25 @@ export function normalizedKey(value: string) {
     .trim();
 }
 
+/**
+ * Context-aware identity key for answer option uniqueness checks.
+ * Preserves programming operators, math/chemical symbols, IP addresses,
+ * file extensions, and case-sensitive technical syntax while still catching
+ * duplicate natural-language prose options.
+ */
+export function optionIdentityKey(value: string) {
+  const normalized = normalizeText(value);
+  if (!normalized) return "";
+  const isNaturalProse = /^[\p{L}\s]+[.,;!?]?$/u.test(normalized);
+  if (isNaturalProse) {
+    return normalized
+      .replace(/[.,;!?]+$/u, "")
+      .toLocaleLowerCase()
+      .trim();
+  }
+  return normalized;
+}
+
 export function splitSentences(value: string) {
   return normalizeText(value)
     .split(/(?<=[.!?])\s+(?=[\p{Lu}\d])/u)

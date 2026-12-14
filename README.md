@@ -1,8 +1,10 @@
-# Study Bloom — local-first study companion
+# Bless — local-first study companion
 
-Study Bloom is an iPad-first Next.js PWA for importing learning materials, preparing interactive reviewers, and practicing quizzes without an account. Documents, extracted text, reviewer processing, quiz history, and backups remain in the browser.
+Bless is an iPad-first Next.js PWA for importing existing reviewers, preparing custom prompts for external AI assistants, and practicing interactive quizzes without an account. Documents, extracted text, reviewer processing, study history, and backups remain in the browser.
 
-Reviewer creation supports three workflows: import an existing examination or reviewer, construct source-supported questions with deterministic rules, or use Reviewer Prompt Builder to create a standardized document with an optional external assistant. External services are never integrated and receive nothing automatically.
+Reviewer creation supports two workflows: **Import a Reviewer** (existing examination or Bless Reviewer Format v1 document) or **Create with a Template** (Reviewer Prompt Builder with an optional external AI assistant). External services are never integrated and receive nothing automatically.
+
+Navigation uses universal bottom navigation across all device sizes with three primary destinations: **Home**, **Library** (including consolidated study history), and **Settings**.
 
 Use pnpm and follow `AGENTS.md` plus the active phase checklist before changes.
 

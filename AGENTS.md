@@ -1,7 +1,7 @@
-# AGENTS.md — Offline Study Companion
+# AGENTS.md — Bless (Offline Study Companion)
 
 ## Mission and authority
-Build an iPad-first, responsive, installable Next.js PWA that converts imported learning materials into interactive quizzes. No account. All document parsing, reviewer preparation, validation, storage, and quiz behavior run locally. The application runtime must not depend on generative AI. Product name is a placeholder. Read MVP.md, PRD.md, DESIGN.md, ARCHITECTURE.md and plan/README.md before changes. This file is the single agent instruction file; applies to Codex and other coding agents.
+Build Bless, an iPad-first, responsive, installable Next.js PWA that converts imported reviewers and Bless Reviewer Format v1 documents into interactive quizzes. No account. All document parsing, reviewer preparation, validation, storage, and quiz behavior run locally. The application runtime must not depend on generative AI. Read MVP.md, PRD.md, DESIGN.md, ARCHITECTURE.md and plan/README.md before changes. This file is the single agent instruction file; applies to Codex and other coding agents.
 
 ## Execution policy
 - The owner creates the Next.js + Tailwind project. Inspect the existing package.json, lockfile, app directory, TypeScript and Tailwind configuration. Never rerun create-next-app or replace the scaffold. Preserve existing work.
@@ -27,6 +27,8 @@ Build an iPad-first, responsive, installable Next.js PWA that converts imported 
 - Never introduce mock runtime data or reintroduce integrated generative AI / local LLM inference.
 - Preserve genuine user data, database schema versions, storage keys, public URLs, and approved functionality.
 - Keep `ARCHITECTURE.md`, `README.md`, and this file synchronized with structural changes; retain a single primary `AGENTS.md` file.
+- **Responsive layout policy**: All components must be responsive by default across mobile, tablet/iPad, and desktop. Dynamic content (long titles, filenames, questions, options) must never cause viewport overflow; apply proper Flex/Grid sizing constraints (`min-w-0`, `grid-cols-1`/`minmax(0,1fr)`, `shrink-0`, `break-words`, `line-clamp-2`) at the root cause rather than hiding overflow globally. Fixed navigation and sticky action bars must never overlap.
+- **Simplified page header policy**: Application page headers should display only the main page title and necessary contextual actions — do not add unnecessary uppercase eyebrow labels or redundant descriptive subtitles. The Home page is exempt so it can retain its welcome heading and description. Preserve essential functional instructions, warnings, and form field guidance.
 
 ## References
 Official docs: https://ui.shadcn.com/docs/installation/next ; https://nextjs.org/docs/app ; https://tailwindcss.com/docs ; https://motion.dev/docs/react ; https://serwist.pages.dev/docs/next . Verify current integration instructions when implementing.

@@ -1,8 +1,10 @@
-export const STUDY_BLOOM_FORMAT = {
-  name: "Study Bloom Reviewer Format",
+export const BLESS_FORMAT = {
+  name: "Bless Reviewer Format",
   version: 1,
-  marker: "STUDY_BLOOM_REVIEWER",
-  guideMarker: "STUDY_BLOOM_TEMPLATE_GUIDE",
+  marker: "BLESS_REVIEWER",
+  guideMarker: "BLESS_TEMPLATE_GUIDE",
+  legacyMarker: "STUDY_BLOOM_REVIEWER",
+  legacyGuideMarker: "STUDY_BLOOM_TEMPLATE_GUIDE",
   beginQuestion: "BEGIN_QUESTION",
   endQuestion: "END_QUESTION",
   endReviewer: "END_REVIEWER",
@@ -19,7 +21,10 @@ export const STUDY_BLOOM_FORMAT = {
   ] as const,
 } as const;
 
-export type StandardQuestionType = (typeof STUDY_BLOOM_FORMAT.types)[number];
+/** @deprecated Use BLESS_FORMAT. Retained for backward compatibility. */
+export const STUDY_BLOOM_FORMAT = BLESS_FORMAT;
+
+export type StandardQuestionType = (typeof BLESS_FORMAT.types)[number];
 
 export const requiredFields: Record<StandardQuestionType, string[]> = {
   MULTIPLE_CHOICE: ["ID", "TYPE", "POINTS", "QUESTION", "ANSWER"],

@@ -5,10 +5,12 @@ import Link from "next/link";
 import {
   ArrowRight,
   BookOpen,
+  Clock3,
   FilePlus2,
   LibraryBig,
   MoreHorizontal,
   Pencil,
+  Play,
   Search,
   Trash2,
 } from "lucide-react";
@@ -41,12 +43,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { scoreAttempt } from "@/domain/quiz-engine";
 import { moduleNameSchema } from "@/domain/schemas";
 import { useStudyStore } from "@/stores/study-store";
 
 export function LibraryScreen() {
   const modules = useStudyStore((state) => state.modules);
   const allReviewers = useStudyStore((state) => state.reviewers);
+  const attemptsMap = useStudyStore((state) => state.attempts);
   const busy = useStudyStore((state) => state.busy);
   const storeError = useStudyStore((state) => state.error);
   const renameModule = useStudyStore((state) => state.renameModule);
@@ -70,6 +74,13 @@ export function LibraryScreen() {
     () => allReviewers.filter((item) => item.title.toLowerCase().includes(normalizedQuery)),
     [allReviewers, normalizedQuery],
   );
+  const attemptList = useMemo(
+    () =>
+      Object.values(attemptsMap)
+        .filter((attempt) => attempt.reviewerTitle.toLowerCase().includes(normalizedQuery))
+        .sort((left, right) => right.createdAt.localeCompare(left.createdAt)),
+    [attemptsMap, normalizedQuery],
+  );
 
   function openRename(id: string, currentName: string) {
     setRenameId(id);
@@ -85,17 +96,13 @@ export function LibraryScreen() {
   return (
     <div>
       <PageHeading
-        eyebrow="Saved study content"
         title="Library"
-        description="Open a saved reviewer to study, or manage the source modules stored on this device."
         actions={
-          <>
-            <Button asChild>
-              <Link href="/">
-                <FilePlus2 /> Create reviewer
-              </Link>
-            </Button>
-          </>
+          <Button asChild>
+            <Link href="/">
+              <FilePlus2 /> Create reviewer
+            </Link>
+          </Button>
         }
       />
       <div className="relative mb-5 max-w-lg">
@@ -117,8 +124,11 @@ export function LibraryScreen() {
         </p>
       ) : null}
       <Tabs defaultValue="reviewers">
-        <TabsList className="mb-5">
+        <TabsList className="mb-5 h-auto flex-wrap">
           <TabsTrigger value="reviewers">Reviewers ({allReviewers.length})</TabsTrigger>
+          <TabsTrigger value="history">
+            Study history ({Object.keys(attemptsMap).length})
+          </TabsTrigger>
           <TabsTrigger value="modules">Source modules ({modules.length})</TabsTrigger>
         </TabsList>
         <TabsContent value="modules">
@@ -188,7 +198,81 @@ export function LibraryScreen() {
                   </Button>
                 ) : (
                   <Button asChild>
-                    <Link href="/import?workflow=study-materials">Import study materials</Link>
+                    <Link href="/import?workflow=existing-reviewer">Import reviewer</Link>
+                  </Button>
+                )
+              }
+            />
+          )}
+        </TabsContent>
+        <TabsContent value="history">
+          {attemptList.length ? (
+            <div className="space-y-3">
+              {attemptList.map((attempt) => {
+                const score = scoreAttempt(attempt);
+                const inProgress = attempt.status === "in_progress";
+                return (
+                  <div
+                    key={attempt.id}
+                    className="flex w-full min-w-0 items-center gap-3 rounded-xl border bg-card p-3 sm:p-4"
+                  >
+                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-blush text-pink-ink">
+                      <Clock3 className="size-5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <h2 className="line-clamp-2 break-words font-heading font-semibold leading-snug">
+                        {attempt.reviewerTitle}
+                      </h2>
+                      <p className="mt-1 truncate text-sm text-muted-foreground">
+                        {inProgress
+                          ? `${Object.keys(attempt.answers).length} of ${attempt.questions.length} answered · In progress`
+                          : `${score.correct}/${score.total} correct · ${new Date(attempt.createdAt).toLocaleDateString()}`}
+                      </p>
+                    </div>
+                    {!inProgress ? (
+                      <span className="hidden shrink-0 rounded-full bg-sage-soft px-3 py-1 text-sm font-semibold text-success-ink sm:inline-flex">
+                        {score.percentage}%
+                      </span>
+                    ) : null}
+                    <Button variant="outline" size="sm" className="shrink-0" asChild>
+                      <Link
+                        href={
+                          inProgress ? `/quiz/${attempt.reviewerId}` : `/results/${attempt.id}`
+                        }
+                      >
+                        {inProgress ? (
+                          <>
+                            <Play /> Resume
+                          </>
+                        ) : (
+                          <>
+                            Results <ArrowRight />
+                          </>
+                        )}
+                      </Link>
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <StatePanel
+              title={
+                Object.keys(attemptsMap).length ? "No attempts found" : "No study history yet"
+              }
+              description={
+                Object.keys(attemptsMap).length
+                  ? "Try another search."
+                  : "Complete or start a quiz from any reviewer and your attempts will appear here."
+              }
+              action={
+                Object.keys(attemptsMap).length ? (
+                  <Button variant="outline" onClick={() => setQuery("")}>
+                    Clear search
+                  </Button>
+                ) : (
+                  <Button asChild>
+                    <Link href="/">Create reviewer</Link>
                   </Button>
                 )
               }
@@ -201,23 +285,25 @@ export function LibraryScreen() {
               {reviewers.map((item) => (
                 <div
                   key={item.id}
-                  className="flex items-center gap-3 rounded-xl border bg-card p-3 sm:p-4"
+                  className="flex w-full min-w-0 items-center gap-3 rounded-xl border bg-card p-3 sm:p-4"
                 >
                   <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-blush text-pink-ink">
                     <LibraryBig className="size-5" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <h2 className="truncate font-heading font-semibold">{item.title}</h2>
+                    <h2 className="line-clamp-2 break-words font-heading font-semibold leading-snug">
+                      {item.title}
+                    </h2>
                     <p className="mt-1 truncate text-sm text-muted-foreground">
                       {item.questionCount} questions · {item.moduleTitle}
                     </p>
                   </div>
                   {item.latestScore !== undefined ? (
-                    <span className="hidden rounded-full bg-sage-soft px-3 py-1 text-sm font-semibold text-success-ink sm:inline-flex">
+                    <span className="hidden shrink-0 rounded-full bg-sage-soft px-3 py-1 text-sm font-semibold text-success-ink sm:inline-flex">
                       {item.latestScore}%
                     </span>
                   ) : null}
-                  <Button variant="outline" size="sm" asChild>
+                  <Button variant="outline" size="sm" className="shrink-0" asChild>
                     <Link href={`/reviewers/${item.id}`}>
                       Open <ArrowRight />
                     </Link>

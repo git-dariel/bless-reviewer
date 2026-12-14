@@ -82,6 +82,13 @@
   --sidebar-accent-foreground: #803b5b;
   --sidebar-border: #eadde2;
   --sidebar-ring: #9b456b;
+  --bottom-nav-clearance: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  :root {
+    --bottom-nav-clearance: 5.75rem;
+  }
 }
 
 @layer base {
@@ -116,6 +123,12 @@
   .safe-bottom {
     padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   }
+  .pb-nav-safe {
+    padding-bottom: calc(var(--bottom-nav-clearance) + 2rem);
+  }
+  .sticky-above-nav {
+    bottom: calc(var(--bottom-nav-clearance) + 0.75rem);
+  }
   .soft-shadow {
     box-shadow: 0 12px 35px rgb(97 43 68 / 0.08);
   }
@@ -129,15 +142,5 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-  }
-}
-
-@media (max-width: 639px) {
-  a.flex.min-h-20 {
-    min-width: 0;
-    width: 100%;
-    max-width: 100%;
-    overflow: hidden;
-    gap: 0.75rem;
   }
 }

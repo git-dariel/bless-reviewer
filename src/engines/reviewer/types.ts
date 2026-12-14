@@ -26,11 +26,13 @@ export type ValidationStatus =
   | "structurally_validated"
   | "source_supported"
   | "requires_review"
+  | "manually_approved"
+  | "manually_corrected"
+  | "blocking_error"
   | "missing_answer"
   | "conflicting_answer"
   | "unsupported_structure"
-  | "rejected"
-  | "manually_corrected";
+  | "rejected";
 
 export type ClassificationEvidence = {
   rule: string;
@@ -74,6 +76,11 @@ export type ReviewerQuestionRecord = {
   provenance: QuestionProvenance;
   status: ValidationStatus;
   warnings: string[];
+  blockingErrors?: string[];
+  manualApproval?: {
+    approvedAt: string;
+    acknowledgedWarnings: string[];
+  };
   applicationQuestion?: Question;
 };
 

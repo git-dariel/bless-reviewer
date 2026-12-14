@@ -25,7 +25,7 @@ export function ResultsScreen({ resultId }: { resultId: string }) {
         description="This quiz result is not available in your local history."
         action={
           <Button asChild variant="outline">
-            <Link href="/history">Back to history</Link>
+            <Link href="/library">Back to library</Link>
           </Button>
         }
       />
@@ -45,11 +45,7 @@ export function ResultsScreen({ resultId }: { resultId: string }) {
 
   return (
     <div>
-      <PageHeading
-        eyebrow="Attempt result"
-        title="Nice work — you finished!"
-        description="Your answer review turns mistakes into a focused next round."
-      />
+      <PageHeading title="Quiz results" />
       <div className="grid gap-6 lg:grid-cols-[.8fr_1.2fr]">
         <Card className="border-0 soft-shadow">
           <CardContent className="grid place-items-center p-7 text-center">

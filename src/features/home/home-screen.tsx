@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, BookOpenCheck, FileCheck2, FileText, Play, WandSparkles } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpenCheck,
+  FileCheck2,
+  HardDrive,
+  Play,
+  WandSparkles,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -10,28 +17,19 @@ import { useStudyStore } from "@/stores/study-store";
 
 const creationMethods = [
   {
-    title: "Import a reviewer",
+    title: "Import a Reviewer",
     description:
-      "Already have an examination or reviewer with questions and answers? Upload it directly.",
-    action: "Choose reviewer",
+      "Already have questions and answers? Import an existing reviewer or examination and turn it into an interactive study session.",
+    action: "Import reviewer",
     href: "/import?workflow=existing-reviewer",
     icon: FileCheck2,
     featured: true,
   },
   {
-    title: "Create from study materials",
+    title: "Create with a Template",
     description:
-      "Turn lecture modules, notes, and learning materials into source-supported practice questions with the built-in reviewer engine.",
-    action: "Choose materials",
-    href: "/import?workflow=study-materials",
-    icon: FileText,
-    featured: false,
-  },
-  {
-    title: "Create with a template",
-    description:
-      "Build a personalized prompt and use your preferred external assistant to prepare a compatible reviewer.",
-    action: "Build a prompt",
+      "Customize your reviewer, generate a personalized prompt, and prepare your questions using your preferred AI assistant.",
+    action: "Create a prompt",
     href: "/reviewers/prompt-builder",
     icon: WandSparkles,
     featured: false,
@@ -43,7 +41,9 @@ export function HomeScreen() {
   const error = useStudyStore((state) => state.error);
   const reviewers = useStudyStore((state) => state.reviewers);
   const attempts = useStudyStore((state) => state.attempts);
-  if (!initialized) return <RouteScreenSkeleton label="Loading study workspace" />;
+  const capabilities = useStudyStore((state) => state.capabilities);
+
+  if (!initialized) return <RouteScreenSkeleton label="Loading Bless workspace" />;
 
   const activeAttempt = Object.values(attempts)
     .filter((attempt) => attempt.status === "in_progress")
@@ -54,44 +54,73 @@ export function HomeScreen() {
   const recentReviewers = reviewers.slice(0, 5);
 
   return (
-    <div>
+    <div className="space-y-9">
       {error ? (
-        <div className="mb-6 rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-sm font-medium text-destructive">
+        <div
+          role="alert"
+          className="rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-sm font-medium text-destructive"
+        >
           {error}
         </div>
       ) : null}
-      <section className="mb-8" aria-labelledby="create-reviewer-heading">
-        <header className="mb-6 max-w-2xl">
-          <h1 id="create-reviewer-heading" className="text-3xl font-extrabold sm:text-4xl">
-            Create a reviewer
-          </h1>
-          <p className="mt-3 leading-7 text-muted-foreground">
-            Choose the path that matches what you already have. Existing questions are preserved
-            instead of being reconstructed.
-          </p>
+
+      <section aria-labelledby="create-reviewer-heading">
+        <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="max-w-2xl">
+            <h1
+              id="create-reviewer-heading"
+              className="text-3xl font-extrabold tracking-tight sm:text-4xl"
+            >
+              Ready to study?
+            </h1>
+            <p className="mt-2 leading-7 text-muted-foreground">
+              Import an existing reviewer or prepare a custom Bless prompt for your preferred AI
+              assistant. Everything stays private on your device.
+            </p>
+          </div>
+          <Link
+            href="/settings/offline"
+            className="inline-flex min-h-10 shrink-0 items-center gap-2 self-start rounded-full border bg-card px-3.5 py-1.5 text-xs font-bold text-muted-foreground transition hover:border-primary hover:text-pink-ink sm:self-auto"
+          >
+            <HardDrive className="size-3.5 text-success-ink" aria-hidden="true" />
+            <span>
+              {capabilities.offlinePractice === "ready" ? "Stored locally" : "Local workspace"}
+            </span>
+          </Link>
         </header>
-        <div className="grid gap-4 lg:grid-cols-3">
+
+        <div className="grid gap-5 md:grid-cols-2">
           {creationMethods.map((method) => {
             const Icon = method.icon;
             return (
               <Link
                 key={method.title}
                 href={method.href}
-                className={`group flex min-h-60 flex-col rounded-[22px] p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-ink focus-visible:ring-offset-2 ${method.featured ? "bg-primary text-primary-foreground soft-shadow" : "border bg-card transition hover:border-primary hover:soft-shadow"}`}
+                className={`group flex min-h-60 flex-col rounded-[22px] p-6 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-ink focus-visible:ring-offset-2 sm:p-7 ${
+                  method.featured
+                    ? "bg-primary text-primary-foreground soft-shadow hover:brightness-[0.98]"
+                    : "border bg-card hover:border-primary hover:soft-shadow"
+                }`}
               >
                 <span
-                  className={`grid size-12 place-items-center rounded-2xl ${method.featured ? "bg-white/60" : "bg-blush text-pink-ink"}`}
+                  className={`grid size-12 place-items-center rounded-2xl ${
+                    method.featured ? "bg-white/65 text-primary-foreground" : "bg-blush text-pink-ink"
+                  }`}
                 >
-                  <Icon />
+                  <Icon className="size-6" aria-hidden="true" />
                 </span>
-                <h3 className="mt-6 text-xl font-extrabold">{method.title}</h3>
+                <h2 className="mt-6 text-2xl font-extrabold">{method.title}</h2>
                 <p
-                  className={`mt-2 flex-1 text-sm leading-6 ${method.featured ? "text-primary-foreground/90" : "text-muted-foreground"}`}
+                  className={`mt-2.5 flex-1 text-sm leading-6 sm:text-[15px] ${
+                    method.featured ? "text-primary-foreground/90" : "text-muted-foreground"
+                  }`}
                 >
                   {method.description}
                 </p>
                 <span
-                  className={`mt-5 flex items-center gap-2 font-bold ${method.featured ? "" : "text-pink-ink"}`}
+                  className={`mt-6 inline-flex items-center gap-2 text-sm font-bold ${
+                    method.featured ? "text-primary-foreground" : "text-pink-ink"
+                  }`}
                 >
                   {method.action}
                   <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
@@ -101,9 +130,12 @@ export function HomeScreen() {
           })}
         </div>
       </section>
-      <section>
+
+      <section aria-labelledby="continue-studying-heading">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-bold">Continue studying</h2>
+          <h2 id="continue-studying-heading" className="text-lg font-bold">
+            Continue studying
+          </h2>
           {activeAttempt ? (
             <span className="text-xs font-bold text-muted-foreground">In progress</span>
           ) : null}
@@ -112,8 +144,8 @@ export function HomeScreen() {
           <Card className="border-0 soft-shadow">
             <CardContent className="p-5 sm:p-6">
               <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-pink-ink">
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-xs font-extrabold uppercase tracking-wider text-pink-ink">
                     {activeAttempt.reviewerTitle}
                   </p>
                   <h3 className="mt-2 text-xl font-bold">
@@ -125,7 +157,7 @@ export function HomeScreen() {
                   </p>
                 </div>
                 <span className="grid size-11 shrink-0 place-items-center rounded-full bg-sage-soft text-success-ink">
-                  <BookOpenCheck />
+                  <BookOpenCheck aria-hidden="true" />
                 </span>
               </div>
               <Progress
@@ -146,7 +178,7 @@ export function HomeScreen() {
         ) : (
           <StatePanel
             title="No active quiz attempt"
-            description="Start from a saved reviewer or choose one of the creation methods above."
+            description="Start from a saved reviewer in your library or create a new one above."
             action={
               <Button asChild variant="outline">
                 <Link href="/library">Browse library</Link>
@@ -155,48 +187,55 @@ export function HomeScreen() {
           />
         )}
       </section>
-      <section className="mt-8">
+
+      <section aria-labelledby="recent-reviewers-heading">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-bold">Recent reviewers</h2>
+          <h2 id="recent-reviewers-heading" className="text-lg font-bold">
+            Recent reviewers
+          </h2>
           <Link href="/library" className="text-sm font-bold text-pink-ink hover:underline">
-            See library
+            Open library
           </Link>
         </div>
         {recentReviewers.length ? (
-          <div className="grid gap-3">
+          <div className="grid grid-cols-1 gap-3">
             {recentReviewers.map((reviewer) => (
               <Link
                 key={reviewer.id}
                 href={`/reviewers/${reviewer.id}`}
-                className="flex min-h-20 items-center gap-4 rounded-2xl border bg-card p-4 transition hover:-translate-y-0.5 hover:soft-shadow"
+                className="flex min-h-20 w-full min-w-0 items-center gap-3 rounded-2xl border bg-card p-4 transition hover:-translate-y-0.5 hover:soft-shadow sm:gap-4"
               >
                 <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-blush text-pink-ink">
-                  <BookOpenCheck className="size-5" />
+                  <BookOpenCheck className="size-5" aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-bold">{reviewer.title}</span>
-                  <span className="mt-1 block text-sm text-muted-foreground">
+                  <span className="line-clamp-2 break-words font-bold leading-snug">
+                    {reviewer.title}
+                  </span>
+                  <span className="mt-1 block truncate text-sm text-muted-foreground">
                     {reviewer.questionCount} questions · {reviewer.updatedLabel}
                   </span>
                 </span>
                 {typeof reviewer.latestScore === "number" ? (
-                  <span className="rounded-full bg-sage-soft px-3 py-1 text-sm font-extrabold text-success-ink">
+                  <span className="shrink-0 rounded-full bg-sage-soft px-3 py-1 text-sm font-extrabold text-success-ink">
                     {reviewer.latestScore}%
                   </span>
                 ) : (
-                  <span className="text-xs font-bold text-muted-foreground">Not started</span>
+                  <span className="shrink-0 text-xs font-bold text-muted-foreground">
+                    Not started
+                  </span>
                 )}
-                <ArrowRight className="size-4 text-muted-foreground" />
+                <ArrowRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               </Link>
             ))}
           </div>
         ) : (
           <StatePanel
             title="No reviewers yet"
-            description="Choose a creation method above to prepare your first reviewer."
+            description="Import an existing reviewer or build a custom prompt to get started."
             action={
               <Button asChild>
-                <Link href="/import?workflow=existing-reviewer">Import a reviewer</Link>
+                <Link href="/import?workflow=existing-reviewer">Import reviewer</Link>
               </Button>
             }
           />

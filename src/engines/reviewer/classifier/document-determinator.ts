@@ -32,8 +32,8 @@ export function determineDocumentType(raw: string): ClassificationResult {
     .filter(Boolean);
   const evidence: ClassificationEvidence[] = [];
   const warnings: string[] = [];
-  const standardized = /^STUDY[_ ]BLOOM[_ ]REVIEWER\s*:\s*\d+/im.test(text);
-  const guide = /^STUDY_BLOOM_TEMPLATE_GUIDE\s*:/im.test(text);
+  const standardized = /^(?:BLESS[_ ]REVIEWER|STUDY[_ ]BLOOM[_ ]REVIEWER)\s*:\s*\d+/im.test(text);
+  const guide = /^(?:BLESS_TEMPLATE_GUIDE|STUDY_BLOOM_TEMPLATE_GUIDE)\s*:/im.test(text);
   const questionCount = lines.filter((line) => question.test(line)).length;
   const optionCount = lines.filter((line) => option.test(line)).length;
   const answerHeadings = lines.filter((line) => answerHeading.test(line)).length;

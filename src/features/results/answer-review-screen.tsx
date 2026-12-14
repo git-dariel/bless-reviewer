@@ -39,11 +39,7 @@ export function AnswerReviewScreen({ resultId }: { resultId: string }) {
 
   return (
     <div>
-      <PageHeading
-        eyebrow="Answer review"
-        title="Learn from every choice"
-        description="Compare your locked answer, the correct answer, explanation, and source reference."
-      />
+      <PageHeading title="Answer review" />
       <Tabs value={filter} onValueChange={(value) => setFilter(value as Filter)}>
         <TabsList className="mb-5">
           <TabsTrigger value="all">All {attempt?.questions.length ?? 0}</TabsTrigger>

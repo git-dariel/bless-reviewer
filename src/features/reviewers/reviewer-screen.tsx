@@ -97,11 +97,7 @@ export function ReviewerScreen({ reviewerId }: { reviewerId: string }) {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <PageHeading
-        eyebrow="Reviewer"
-        title={reviewer.title}
-        description={`${reviewer.questions.length} questions from ${reviewer.moduleTitle}.`}
-      />
+      <PageHeading title={reviewer.title} />
 
       <Card className="border-0 soft-shadow">
         <CardContent className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">

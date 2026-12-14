@@ -15,9 +15,7 @@ export function ProcessingScreen() {
   const [documents, setDocuments] = useState<DocumentEntity[]>([]);
   const [running, setRunning] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  const [workflow, setWorkflow] = useState<"existing-reviewer" | "study-materials">(
-    "study-materials",
-  );
+  const [workflow, setWorkflow] = useState<"existing-reviewer">("existing-reviewer");
   const controller = useRef<AbortController | undefined>(undefined);
   const batchIds = useRef<Set<string>>(new Set());
   const moduleId = useRef<string | undefined>(undefined);
@@ -83,7 +81,7 @@ export function ProcessingScreen() {
     const batch = readActiveImportBatch();
     moduleId.current = batch?.moduleId;
     if (batch?.workflow) {
-      queueMicrotask(() => setWorkflow(batch.workflow ?? "study-materials"));
+      queueMicrotask(() => setWorkflow("existing-reviewer"));
     }
     batchIds.current = new Set(batch?.documentIds ?? []);
     if (!moduleId.current) {
@@ -148,23 +146,7 @@ export function ProcessingScreen() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeading
-        eyebrow={
-          workflow === "existing-reviewer"
-            ? "Import a reviewer · Step 2 of 3"
-            : "Create from study materials · Step 2 of 3"
-        }
-        title={
-          workflow === "existing-reviewer"
-            ? "Reading reviewer structure"
-            : "Preparing your materials"
-        }
-        description={
-          workflow === "existing-reviewer"
-            ? "Text extraction and OCR run locally. Next, Study Bloom will classify the document and map questions to explicit answers."
-            : "Text extraction and OCR run entirely on this device. You can cancel without changing the original files."
-        }
-      />
+      <PageHeading title="Reading reviewer structure" />
       <Card className="border-0 soft-shadow">
         <CardContent className="p-6 sm:p-8">
           <div className="flex items-start gap-4">

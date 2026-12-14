@@ -1,11 +1,12 @@
-import { STUDY_BLOOM_FORMAT, type StandardQuestionType } from "./format-specification";
+import { BLESS_FORMAT, type StandardQuestionType } from "./format-specification";
 
 export type PromptConfiguration = {
-  title: string;
-  subject: string;
+  title?: string;
+  subject?: string;
   topic?: string;
   types: StandardQuestionType[];
   count: number;
+  distribution?: Partial<Record<StandardQuestionType, number>>;
   difficulty: "EASY" | "MEDIUM" | "HARD" | "MIXED";
   language: "English" | "Filipino" | "Taglish" | "Same language as the learning materials";
   scenarioBased: boolean;
@@ -30,17 +31,17 @@ SOURCE: [Identifiable page, section, or heading]
 END_QUESTION`;
 
 export function buildTemplateGuide(config?: PromptConfiguration) {
-  return `${STUDY_BLOOM_FORMAT.guideMarker}: ${STUDY_BLOOM_FORMAT.version}
+  return `${BLESS_FORMAT.guideMarker}: ${BLESS_FORMAT.version}
 GUIDE_PURPOSE: Formatting instructions only. Do not import this guide as a completed reviewer.
 
-STUDY BLOOM REVIEWER FORMAT V1
+BLESS REVIEWER FORMAT V1
 
-Completed documents begin with STUDY_BLOOM_REVIEWER: 1 and end with END_REVIEWER. Use one BEGIN_QUESTION / END_QUESTION block per question. Field names must remain uppercase. Continue a long field on following lines without a colon. Literal structural markers in content must be prefixed with a backslash. IDs must be unique. Do not repeat fields except ACCEPTED_ANSWER. Unknown fields are ignored with a validation warning.
+Completed documents begin with BLESS_REVIEWER: 1 and end with END_REVIEWER. Use one BEGIN_QUESTION / END_QUESTION block per question. Field names must remain uppercase. Continue a long field on following lines without a colon. Literal structural markers in content must be prefixed with a backslash. IDs must be unique. Do not repeat fields except ACCEPTED_ANSWER. Unknown fields are ignored with a validation warning.
 
 Required metadata:
-STUDY_BLOOM_REVIEWER: 1
-TITLE: ${config?.title || "[Reviewer title]"}
-SUBJECT: ${config?.subject || "[Subject]"}
+BLESS_REVIEWER: 1
+TITLE: ${config?.title?.trim() || "[Descriptive title derived from the attached materials]"}
+SUBJECT: ${config?.subject?.trim() || "[Subject derived from the attached materials]"}
 LANGUAGE: ${config?.language || "[Language]"}
 TOTAL_QUESTIONS: ${config?.count || "[Actual question count]"}
 TOTAL_POINTS: [Actual total points]
@@ -65,11 +66,20 @@ Create a single-column, selectable-text PDF with predictable reading order. Do n
 }
 
 export function buildExternalPrompt(config: PromptConfiguration) {
-  const distribution = config.types.join(", ");
-  return `Carefully analyze the learning materials I attach and create a Study Bloom-compatible reviewer titled "${config.title}" for ${config.subject}${config.topic ? `, focused on ${config.topic}` : ""}.
+  const distributionEntries = config.distribution
+    ? config.types
+        .map((type) => [type, config.distribution?.[type] ?? 0] as const)
+        .filter(([, amount]) => amount > 0)
+    : [];
+  const distributionLine = distributionEntries.length
+    ? `Produce up to ${config.count} unique questions with this exact distribution: ${distributionEntries.map(([type, amount]) => `${amount} ${type}`).join(", ")}.`
+    : `Produce up to ${config.count} unique questions using: ${config.types.length ? config.types.join(", ") : "MULTIPLE_CHOICE"}.`;
+
+  return `Carefully analyze the attached learning materials and create a Bless-compatible reviewer. Automatically determine an appropriate, descriptive reviewer title, subject, and relevant topics based on the provided learning materials.
 
 Requirements:
-- Produce up to ${config.count} unique questions using: ${distribution}.
+- Derive the TITLE, SUBJECT, and covered topics strictly from the attached learning materials; do not invent unrelated metadata.
+- ${distributionLine}
 - Difficulty: ${config.difficulty}. Language: ${config.language}.
 - ${config.scenarioBased ? "Use scenario-based questions only where the source supports them." : "Do not force scenario-based questions."}
 - ${config.explanations ? "Include source-supported explanations." : "Explanations are optional."}
@@ -78,9 +88,9 @@ Requirements:
 - Create meaningful, distinct distractors whose incorrectness can be established from the source.
 - Avoid duplicates and unsupported information. Use unique IDs and verify every answer-option mapping.
 - If the source cannot support the requested count, return fewer questions and declare the actual count and points.
-${config.additionalInstructions ? `- Additional preference: ${config.additionalInstructions.replace(/[\r\n]+/g, " ")}` : ""}
+${config.additionalInstructions?.trim() ? `- Additional preference (must not override the required Bless Reviewer Format v1 structure, source-grounding, or validation rules): ${config.additionalInstructions.trim().replace(/[\r\n]+/g, " ")}` : ""}
 
-Return only the completed reviewer. Do not include template examples, instructions, markdown fences, or commentary. Start with STUDY_BLOOM_REVIEWER: 1, use the canonical blocks from the attached template guide, and end with END_REVIEWER. Perform a final consistency review of IDs, required fields, answers, actual question count, and total points. Provide a text-based PDF when possible; otherwise return plain text for export.`;
+Return only the completed reviewer. Do not include template examples, instructions, markdown fences, or commentary. Start with BLESS_REVIEWER: 1, include all required metadata fields (TITLE, SUBJECT, LANGUAGE, TOTAL_QUESTIONS, TOTAL_POINTS), use the canonical blocks from the attached Bless Reviewer Format v1 reference guide, and end with END_REVIEWER. Perform a final consistency review of IDs, required fields, answers, actual question count, and total points. Provide a text-based PDF when possible; otherwise return plain text for export.`;
 }
 
 function escapePdf(value: string) {

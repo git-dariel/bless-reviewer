@@ -135,14 +135,10 @@ export function ModuleScreen() {
   return (
     <div>
       <PageHeading
-        eyebrow="Module"
         title={moduleRecord.title}
-        description={moduleRecord.description}
         actions={
           <Button asChild>
-            <Link href={`/reviewers/new?moduleId=${encodeURIComponent(moduleId)}`}>
-              Create reviewer
-            </Link>
+            <Link href="/reviewers/prompt-builder">Create with a template</Link>
           </Button>
         }
       />

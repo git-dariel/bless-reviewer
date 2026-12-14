@@ -65,16 +65,24 @@ export function transformReviewerQuestions({
       throw new Error(`Question ${record.originalId} uses an unsupported matching layout.`);
     }
 
-    if (!record.options.length) {
+    const effectiveOptions =
+      record.type === "true_false" && !record.options.length
+        ? [
+            { id: "TRUE", text: "True" },
+            { id: "FALSE", text: "False" },
+          ]
+        : record.options;
+
+    if (!effectiveOptions.length) {
       throw new Error(`Question ${record.originalId} has no answer options.`);
     }
 
-    const options = record.options.map((option, optionIndex) => ({
+    const options = effectiveOptions.map((option, optionIndex) => ({
       id: `${questionId}-option-${optionIndex + 1}`,
       label: option.text.trim(),
     }));
     const optionIds = new Map<string, string>();
-    record.options.forEach((option, optionIndex) => {
+    effectiveOptions.forEach((option, optionIndex) => {
       const applicationId = options[optionIndex].id;
       optionIds.set(option.id.trim().toLowerCase(), applicationId);
       optionIds.set(option.text.trim().toLowerCase(), applicationId);

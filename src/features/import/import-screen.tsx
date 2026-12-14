@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   Check,
@@ -34,9 +34,7 @@ type QueueFile = {
 
 export function ImportScreen() {
   const router = useRouter();
-  const requestedWorkflow = useSearchParams().get("workflow");
-  const workflow: ReviewerWorkflow =
-    requestedWorkflow === "existing-reviewer" ? "existing-reviewer" : "study-materials";
+  const workflow: ReviewerWorkflow = "existing-reviewer";
   const inputRef = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<QueueFile[]>([]);
   const [busy, setBusy] = useState(false);
@@ -139,23 +137,7 @@ export function ImportScreen() {
   const readyCount = files.filter((file) => file.state === "ready").length;
   return (
     <div>
-      <PageHeading
-        eyebrow={
-          workflow === "existing-reviewer"
-            ? "Import a reviewer · Step 1 of 3"
-            : "Create from study materials · Step 1 of 3"
-        }
-        title={
-          workflow === "existing-reviewer"
-            ? "Choose your examination or reviewer"
-            : "Import study materials"
-        }
-        description={
-          workflow === "existing-reviewer"
-            ? "Upload an examination, questionnaire, or reviewer. Study Bloom will preserve its wording, detect questions, and map explicit answers for review."
-            : "Choose one or more learning materials. Study Bloom will analyze explicit concepts and relationships locally without a generative model."
-        }
-      />
+      <PageHeading title="Import a reviewer" />
       <Card
         className="border-2 border-dashed border-primary/70 bg-blush/35"
         onDragOver={(event) => event.preventDefault()}
