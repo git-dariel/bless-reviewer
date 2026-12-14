@@ -12,5 +12,5 @@ Execute phases in order. Phases 01–04 are approved. Phase 05 implements determ
 | 04 — Document engine | Approved | Owner approval recorded in the Phase 05 request; see `04-DOCUMENT-ENGINE.md`. |
 | 05 — Document Intelligence & Reviewer Engine | Complete | Bless Reviewer Format v1, extraction, validation, inline preview/correction, manual approval, and Prompt Builder with onboarding modal implemented; see `05-REVIEWER-ENGINE.md`. |
 | 06 — End-to-end integration | Complete | Mock runtime adapters removed; end-to-end local import, preview/save, quiz, results, retake, mistake practice, and resume integrated; see `06-INTEGRATION.md`. |
-| 07 — PWA and offline readiness | Implemented (pending manual runtime/device verification) | Built-in Next.js manifest, versioned `public/sw.js`, offline dynamic route shells, real Cache Storage Offline Manager, install dialog, and safe update banner implemented; see `07-PWA.md`. |
-| 08 — QA and release | Not started | Release gate verification remains next. |
+| 07 — PWA and offline readiness | Complete | Production build, Vitest (42 passed), and Playwright Chromium E2E/PWA/offline/unseen-local-ID suite (4/4 passed) verified; see `07-PWA.md`. |
+| 08 — QA and release | Done | Final QA checks (`typecheck`, `lint`, `test`, `build`, Playwright Chromium E2E) passed and marked done per owner approval; see `08-QA-RELEASE.md`. |

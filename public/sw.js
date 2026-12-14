@@ -15,14 +15,34 @@ const CORE_BRAND_ASSETS = [
 ];
 
 function matchDynamicShell(pathname) {
-  if (/^\/quiz\/[^/]+$/.test(pathname)) return "/quiz/offline";
-  if (/^\/reviewers\/(?!prompt-builder$|import-preview$)[^/]+$/.test(pathname)) {
-    return "/reviewers/offline";
-  }
-  if (/^\/results\/[^/]+\/review$/.test(pathname)) return "/results/offline/review";
-  if (/^\/results\/[^/]+$/.test(pathname)) return "/results/offline";
-  if (/^\/modules\/[^/]+$/.test(pathname)) return "/modules/offline";
+  let match = pathname.match(/^\/quiz\/([^/]+)$/);
+  if (match) return { shell: "/quiz/offline", id: decodeURIComponent(match[1]) };
+  match = pathname.match(/^\/reviewers\/(?!prompt-builder$|import-preview$)([^/]+)$/);
+  if (match) return { shell: "/reviewers/offline", id: decodeURIComponent(match[1]) };
+  match = pathname.match(/^\/results\/([^/]+)\/review$/);
+  if (match) return { shell: "/results/offline/review", id: decodeURIComponent(match[1]) };
+  match = pathname.match(/^\/results\/([^/]+)$/);
+  if (match) return { shell: "/results/offline", id: decodeURIComponent(match[1]) };
+  match = pathname.match(/^\/modules\/([^/]+)$/);
+  if (match) return { shell: "/modules/offline", id: decodeURIComponent(match[1]) };
   return null;
+}
+
+async function rewriteDynamicResponse(response, actualId) {
+  if (!actualId || actualId === "offline") return response;
+  const text = await response.text();
+  const safeId = JSON.stringify(actualId);
+  const escapedId = JSON.stringify(actualId).slice(1, -1);
+  const rewritten = text
+    .replaceAll('\\"offline\\"', `\\"${escapedId}\\"`)
+    .replaceAll('"offline"', safeId);
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  return new Response(rewritten, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 }
 
 self.addEventListener("install", (event) => {
@@ -105,21 +125,21 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     event.respondWith(
       caches.open(SHELL_CACHE).then(async (cache) => {
+        const dynamicMatch = matchDynamicShell(url.pathname);
         try {
           const response = await fetch(request);
           if (response.ok && response.headers.get("content-type")?.includes("text/html")) {
-            // Cache static routes directly and dynamic routes under their canonical shell key
-            const dynamicShell = matchDynamicShell(url.pathname);
-            cache.put(dynamicShell || url.pathname, response.clone());
+            if (!dynamicMatch || dynamicMatch.id === "offline") {
+              cache.put(dynamicMatch ? dynamicMatch.shell : url.pathname, response.clone());
+            }
           }
           return response;
         } catch {
           const exact = await cache.match(url.pathname, { ignoreSearch: true });
           if (exact) return exact;
-          const dynamicShell = matchDynamicShell(url.pathname);
-          if (dynamicShell) {
-            const shell = await cache.match(dynamicShell, { ignoreSearch: true });
-            if (shell) return shell;
+          if (dynamicMatch) {
+            const shell = await cache.match(dynamicMatch.shell, { ignoreSearch: true });
+            if (shell) return rewriteDynamicResponse(shell, dynamicMatch.id);
           }
           const home = await cache.match("/");
           if (home) return home;

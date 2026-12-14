@@ -169,6 +169,7 @@ export async function prepareOfflineResources(options: {
   ];
 
   const failed: Array<{ url: string; reason: string }> = [];
+  const discoveredStaticAssets = new Set<string>();
   let completed = 0;
 
   for (const task of tasks) {
@@ -177,7 +178,7 @@ export async function prepareOfflineResources(options: {
     }
     options.onProgress?.({
       completed,
-      total: tasks.length,
+      total: tasks.length + discoveredStaticAssets.size,
       currentLabel: task.label,
       failed: [...failed],
     });
@@ -191,6 +192,13 @@ export async function prepareOfflineResources(options: {
       } else {
         const cache = await caches.open(task.cacheName);
         await cache.put(task.url, response.clone());
+        if (task.cacheName === BLESS_SHELL_CACHE) {
+          const html = await response.text();
+          const matches = html.match(/\/_next\/static\/[^"'\\\s)]+/g) ?? [];
+          for (const assetUrl of matches) {
+            discoveredStaticAssets.add(assetUrl);
+          }
+        }
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
@@ -204,15 +212,51 @@ export async function prepareOfflineResources(options: {
     completed += 1;
     options.onProgress?.({
       completed,
-      total: tasks.length,
+      total: tasks.length + discoveredStaticAssets.size,
       currentLabel: task.label,
+      failed: [...failed],
+    });
+  }
+
+  // Precache all Next.js JS/CSS/font bundles referenced by the route shells
+  const staticUrls = [...discoveredStaticAssets];
+  const staticCache = await caches.open(BLESS_STATIC_CACHE);
+  const grandTotal = tasks.length + staticUrls.length;
+  for (const assetUrl of staticUrls) {
+    if (options.signal?.aborted) {
+      throw new DOMException("Offline preparation was cancelled.", "AbortError");
+    }
+    try {
+      const existing = await staticCache.match(assetUrl);
+      if (!existing) {
+        const response = await fetch(assetUrl, { signal: options.signal });
+        if (response.ok) {
+          await staticCache.put(assetUrl, response.clone());
+        } else {
+          failed.push({ url: assetUrl, reason: `HTTP ${response.status}` });
+        }
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        throw error;
+      }
+      failed.push({
+        url: assetUrl,
+        reason: error instanceof Error ? error.message : "Failed to cache static bundle",
+      });
+    }
+    completed += 1;
+    options.onProgress?.({
+      completed,
+      total: grandTotal,
+      currentLabel: "Application scripts & styles",
       failed: [...failed],
     });
   }
 
   return {
     completed,
-    total: tasks.length,
+    total: grandTotal,
     currentLabel: failed.length ? "Finished with missing resources" : "Offline resources verified",
     failed,
   };

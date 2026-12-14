@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { PwaLifecycle } from "@/components/shared/pwa-lifecycle";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useStudyStore } from "@/stores/study-store";
@@ -13,7 +13,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <TooltipProvider>
       {children}
-      <PwaLifecycle />
+      <Suspense fallback={null}>
+        <PwaLifecycle />
+      </Suspense>
     </TooltipProvider>
   );
 }
