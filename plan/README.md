@@ -10,5 +10,6 @@ Execute phases in order. Phases 01–04 are approved. Phase 05 implements determ
 | 02 — Frontend | Approved | Owner approval recorded 2026-12-13; see `02-FRONTEND.md`. |
 | 03 — Local backend | Approved | Owner approval recorded 2026-12-13; see `03-LOCAL-BACKEND.md`. |
 | 04 — Document engine | Approved | Owner approval recorded in the Phase 05 request; see `04-DOCUMENT-ENGINE.md`. |
-| 05 — Document Intelligence & Reviewer Engine | In progress; partial implementation | Deterministic core and prompt/template workflow are implemented where checked; schema, preview/editor, essay and migration work remain blocked or pending. See `05-REVIEWER-ENGINE.md`. |
-| 06–08 | Not started | Later phases remain out of scope. |
+| 05 — Document Intelligence & Reviewer Engine | Complete | Bless Reviewer Format v1, extraction, validation, inline preview/correction, manual approval, and Prompt Builder with onboarding modal implemented; see `05-REVIEWER-ENGINE.md`. |
+| 06 — End-to-end integration | Complete | Mock runtime adapters removed; end-to-end local import, preview/save, quiz, results, retake, mistake practice, and resume integrated; see `06-INTEGRATION.md`. |
+| 07–08 | Not started | Offline PWA shell (Phase 07) and QA/release (Phase 08) remain next. |
