@@ -13,6 +13,7 @@ An iPad-first, local-first Next.js Progressive Web Application that turns import
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![PWA](https://img.shields.io/badge/PWA-Offline_Ready-ECAEC7?style=flat-square&labelColor=612B44)](#offline-and-pwa)
+[![License: MIT](https://img.shields.io/badge/License-MIT-A3C4A1?style=flat-square&labelColor=355E3D)](./LICENSE)
 
 </div>
 
@@ -160,7 +161,17 @@ IndexedDB and Cache Storage are scoped per browser origin. Study data stored on 
 
 ---
 
+## The Story Behind Bless
+
+Bless started as a personal project built by [Dariel Avila](https://github.com/git-dariel) for his girlfriend to make exam preparation and reviewing learning materials easier, more interactive, and calmer. Because many students face the same challenges when preparing for exams, Bless is shared publicly as an open-source project so anyone can use it and help improve it.
+
+## Contributing
+
+Contributions are welcome from developers, designers, testers, writers, and students — not just code. See [`CONTRIBUTING.md`](./CONTRIBUTING.md) for the full 8-step developer workflow, or open an issue on [GitHub](https://github.com/git-dariel/bless-reviewer/issues).
+
 ## Documentation
+
+- [`CONTRIBUTING.md`](./CONTRIBUTING.md) — Contribution areas and developer pull request workflow
 
 - [`ARCHITECTURE.md`](./ARCHITECTURE.md) — Local-first boundaries, engines, persistence, and PWA architecture
 - [`DESIGN.md`](./DESIGN.md) — Soft academic pink-first design system, tokens, and responsive rules
@@ -168,3 +179,13 @@ IndexedDB and Cache Storage are scoped per browser origin. Study data stored on 
 - [`PRD.md`](./PRD.md) — Functional and non-functional requirements
 - [`docs/STUDY-BLOOM-REVIEWER-FORMAT-V1.md`](./docs/STUDY-BLOOM-REVIEWER-FORMAT-V1.md) — Standardized reviewer format contract
 - [`plan/README.md`](./plan/README.md) — Phased implementation progress (Phases 01–08)
+
+## License
+
+Bless is an open-source project licensed under the MIT License.
+
+You are free to use, modify, and distribute the software in accordance with the license terms.
+
+See the [LICENSE](LICENSE) file for more information.
+
+Copyright © 2026 Dariel Valdez Avila.

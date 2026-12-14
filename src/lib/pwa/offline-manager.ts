@@ -11,6 +11,7 @@ export const BLESS_OCR_ASSETS_CACHE = `bless-ocr-assets-${BLESS_CACHE_VERSION}`;
 
 export const OFFLINE_SHELL_ROUTES = [
   "/",
+  "/about",
   "/library",
   "/settings",
   "/settings/offline",
