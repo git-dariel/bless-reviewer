@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useParams } from "next/navigation";
 import { BookOpenCheck, CheckCircle2, Pencil, Play, Trash2 } from "lucide-react";
 import {
   Accordion,
@@ -36,7 +37,9 @@ import { scoreAttempt } from "@/domain/quiz-engine";
 import { questionTypeLabel, type Question } from "@/domain/study";
 import { useStudyStore } from "@/stores/study-store";
 
-export function ReviewerScreen({ reviewerId }: { reviewerId: string }) {
+export function ReviewerScreen({ reviewerId: propReviewerId }: { reviewerId?: string }) {
+  const params = useParams<{ id?: string }>();
+  const reviewerId = propReviewerId ?? decodeURIComponent(params.id ?? "");
   const reviewer = useStudyStore((state) => state.reviewerDetails[reviewerId]);
   const attempts = useStudyStore((state) => state.attempts);
   const loadReviewer = useStudyStore((state) => state.loadReviewer);

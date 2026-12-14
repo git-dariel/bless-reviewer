@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, CloudOff, Download, LockKeyhole, Trash2, Upload } from "lucide-react";
+import { ChevronRight, CloudOff, Download, LockKeyhole, Smartphone, Trash2, Upload } from "lucide-react";
+import { InstallBlessDialog } from "@/components/shared/install-bless-dialog";
 import { PageHeading } from "@/components/shared/page-primitives";
 import {
   AlertDialog,
@@ -43,6 +44,7 @@ export function SettingsScreen() {
   const [backupFile, setBackupFile] = useState<File>();
   const [preview, setPreview] = useState<BackupPreview>();
   const [clearOpen, setClearOpen] = useState(false);
+  const [installOpen, setInstallOpen] = useState(false);
 
   useEffect(() => {
     void settingsRepository.get<boolean>("immediate-feedback").then((value) => {
@@ -123,6 +125,7 @@ export function SettingsScreen() {
   return (
     <div>
       <PageHeading title="Settings" />
+      <InstallBlessDialog open={installOpen} onOpenChange={setInstallOpen} />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
@@ -151,6 +154,19 @@ export function SettingsScreen() {
               title="Offline & storage"
               detail={`${modules} modules, ${reviewers} reviewers, and ${attempts} attempts saved locally`}
             />
+            <button
+              type="button"
+              onClick={() => setInstallOpen(true)}
+              className="flex min-h-16 w-full items-center gap-3 rounded-xl border p-4 text-left transition hover:border-primary hover:bg-blush/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-ink"
+            >
+              <Smartphone className="size-5 shrink-0 text-pink-ink" />
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold">Install Bless</span>
+                <span className="block text-sm text-muted-foreground">
+                  Add Bless to your Home Screen or desktop for offline studying
+                </span>
+              </span>
+            </button>
             <div className="flex min-h-16 items-center gap-3 rounded-xl border p-4">
               <LockKeyhole className="size-5 text-pink-ink" />
               <div>

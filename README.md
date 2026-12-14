@@ -21,6 +21,10 @@ Use pnpm and follow `AGENTS.md` plus the active phase checklist before changes.
 - `src/features/` — Feature-first screens (`home`, `library`, `import`, `reviewers`, `quiz`, `results`, `history`, `settings`)
 - `src/components/ui/` and `src/components/shared/` — shadcn/ui primitives and reusable cross-feature components
 - `src/engines/document/` and `src/engines/reviewer/` — Local document processing and deterministic reviewer engines
-- `src/domain/`, `src/application/`, `src/services/local/`, `src/lib/` — Domain models, contracts, Dexie repositories, database, and backup services
-- `src/stores/` and `src/workers/` — Shared Zustand state and Web Workers
-- `public/document-assets/` and `public/brand/` — Local PDF/OCR runtime assets and brand SVGs
+- `src/domain/`, `src/application/`, `src/services/local/`, `src/lib/` — Domain models, contracts, Dexie repositories, database, backup, and PWA offline manager (`src/lib/pwa/`)
+- `src/stores/` and `src/workers/` — Shared Zustand state (`study-store`, `pwa-store`) and Web Workers
+- `public/sw.js`, `public/document-assets/`, and `public/brand/` — Versioned Service Worker, local PDF/OCR runtime assets, and brand SVGs
+
+## Offline & PWA
+
+Bless serves a Web App Manifest at `/manifest.webmanifest` (`src/app/manifest.ts`) and registers `/sw.js` (`public/sw.js`) over HTTPS (or `localhost`). Open **Settings → Offline & storage** to prepare routes, PDF tools, and English OCR resources for offline use, inspect real cache readiness, or view Safari/iPadOS **Add to Home Screen** instructions.

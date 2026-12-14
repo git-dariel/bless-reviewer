@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -36,7 +36,9 @@ import {
 import { cn } from "@/lib/utils";
 import { useStudyStore } from "@/stores/study-store";
 
-export function QuizScreen({ attemptId }: { attemptId: string }) {
+export function QuizScreen({ attemptId: propAttemptId }: { attemptId?: string }) {
+  const params = useParams<{ id?: string }>();
+  const attemptId = propAttemptId ?? decodeURIComponent(params.id ?? "");
   const router = useRouter();
   const attempt = useStudyStore((state) => state.attempts[attemptId]);
   const ensureAttempt = useStudyStore((state) => state.ensureAttempt);

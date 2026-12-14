@@ -665,7 +665,9 @@ export function ReviewerPromptBuilderScreen() {
 
               <div className="mt-4 border-t pt-4">
                 <p className="text-xs leading-5 text-muted-foreground">
-                  Open your preferred assistant manually — Bless never uploads your files.
+                  Prompt building and PDF/text downloads work offline. Opening external assistants
+                  below is manual and requires internet connectivity; Bless never uploads your
+                  files.
                 </p>
                 <div className="mt-2.5 flex flex-wrap gap-2">
                   {[

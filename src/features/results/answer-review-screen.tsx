@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useParams } from "next/navigation";
 import { CheckCircle2, XCircle } from "lucide-react";
 import {
   Accordion,
@@ -15,7 +16,9 @@ import { useStudyStore } from "@/stores/study-store";
 
 type Filter = "all" | "correct" | "incorrect";
 
-export function AnswerReviewScreen({ resultId }: { resultId: string }) {
+export function AnswerReviewScreen({ resultId: propResultId }: { resultId?: string }) {
+  const params = useParams<{ id?: string }>();
+  const resultId = propResultId ?? decodeURIComponent(params.id ?? "");
   const [filter, setFilter] = useState<Filter>("all");
   const attempt = useStudyStore((state) => state.attempts[resultId]);
   const ensureAttempt = useStudyStore((state) => state.ensureAttempt);

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { useParams } from "next/navigation";
 import { Check, RefreshCw, Target, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +12,9 @@ import { scoreAttempt } from "@/domain/quiz-engine";
 import { questionTypeLabel, type QuestionType } from "@/domain/study";
 import { useStudyStore } from "@/stores/study-store";
 
-export function ResultsScreen({ resultId }: { resultId: string }) {
+export function ResultsScreen({ resultId: propResultId }: { resultId?: string }) {
+  const params = useParams<{ id?: string }>();
+  const resultId = propResultId ?? decodeURIComponent(params.id ?? "");
   const attempt = useStudyStore((state) => state.attempts[resultId]);
   const ensureAttempt = useStudyStore((state) => state.ensureAttempt);
   useEffect(() => {
