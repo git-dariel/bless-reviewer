@@ -1,10 +1,14 @@
-# Study Companion — planning pack
-Copy these Markdown files and the `plan/` folder into your existing Next.js project root. Owner sets up Next.js + Tailwind first; coding agent installs remaining phase-specific dependencies. Start with AGENTS.md and plan/01-UI-UX.md. No production code is included. Product name is not finalized. All checklists are pending.
+# Study Bloom — local-first study companion
 
-- MVP.md — scope and release gates
-- PRD.md — requirements and acceptance scenarios
-- DESIGN.md — screen specifications, palette and interactions
-- ARCHITECTURE.md — local-first design and implementation contracts
-- AGENTS.md — single agent policy
-- plan/ — ordered task checklists
-- START-PROMPT.md — initial coding agent prompt
+Study Bloom is an iPad-first Next.js PWA for importing learning materials, preparing interactive reviewers, and practicing quizzes without an account. Documents, extracted text, reviewer processing, quiz history, and backups remain in the browser.
+
+Reviewer creation supports three workflows: import an existing examination or reviewer, construct source-supported questions with deterministic rules, or use Reviewer Prompt Builder to create a standardized document with an optional external assistant. External services are never integrated and receive nothing automatically.
+
+Use pnpm and follow `AGENTS.md` plus the active phase checklist before changes.
+
+- `MVP.md` — scope and release gates
+- `PRD.md` — requirements and acceptance scenarios
+- `DESIGN.md` — screen specifications and interactions
+- `ARCHITECTURE.md` — local-first implementation contracts
+- `docs/STUDY-BLOOM-REVIEWER-FORMAT-V1.md` — standardized reviewer contract
+- `plan/` — ordered task checklists

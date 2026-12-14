@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function PageHeading({
   eyebrow,
@@ -26,9 +26,6 @@ export function PageHeading({
     </header>
   );
 }
-export function DemoBadge() {
-  return <Badge className="border-pink-ink/10 bg-blush text-pink-ink">Sample data</Badge>;
-}
 export function StatePanel({
   title,
   description,
@@ -45,6 +42,21 @@ export function StatePanel({
         <p className="mt-2 text-sm leading-6 text-muted-foreground">{description}</p>
         {action ? <div className="mt-5">{action}</div> : null}
       </div>
+    </div>
+  );
+}
+
+export function RouteScreenSkeleton({ label = "Loading local content" }: { label?: string }) {
+  return (
+    <div aria-label={label} aria-busy="true">
+      <Skeleton className="h-5 w-28" />
+      <Skeleton className="mt-4 h-10 w-3/5" />
+      <Skeleton className="mt-3 h-5 w-4/5" />
+      <div className="mt-8 grid gap-5 lg:grid-cols-2">
+        <Skeleton className="h-64 rounded-2xl" />
+        <Skeleton className="h-64 rounded-2xl" />
+      </div>
+      <span className="sr-only">Loading…</span>
     </div>
   );
 }

@@ -9,9 +9,8 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DemoBadge, PageHeading, StatePanel } from "@/components/study/shared";
-import type { AnswerSelection, Question } from "@/domain/study";
-import { questionTypeLabel } from "@/fixtures/study-demo";
+import { PageHeading, StatePanel } from "@/components/study/shared";
+import { questionTypeLabel, type AnswerSelection, type Question } from "@/domain/study";
 import { useStudyStore } from "@/stores/study-store";
 
 type Filter = "all" | "correct" | "incorrect";
@@ -44,7 +43,6 @@ export function AnswerReviewScreen({ resultId }: { resultId: string }) {
         eyebrow="Answer review"
         title="Learn from every choice"
         description="Compare your locked answer, the correct answer, explanation, and source reference."
-        actions={<DemoBadge />}
       />
       <Tabs value={filter} onValueChange={(value) => setFilter(value as Filter)}>
         <TabsList className="mb-5">
@@ -114,6 +112,9 @@ export function AnswerReviewScreen({ resultId }: { resultId: string }) {
 }
 
 function formatSelection(question: Question, selection: AnswerSelection) {
+  if (question.type === "essay") {
+    return typeof selection === "string" && selection ? selection : "Not manually scored";
+  }
   if (question.type === "matching" && typeof selection === "object" && !Array.isArray(selection)) {
     return question.terms
       .map((term) => {
@@ -135,6 +136,9 @@ function formatSelection(question: Question, selection: AnswerSelection) {
 }
 
 function formatCorrectAnswer(question: Question) {
+  if (question.type === "essay") {
+    return question.suggestedAnswer ?? question.rubric ?? "Manual review required";
+  }
   if (question.type === "matching") {
     return question.terms
       .map((term) => {

@@ -2,8 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, CloudOff, Database, Download, LockKeyhole, Upload } from "lucide-react";
+import { ChevronRight, CloudOff, Download, LockKeyhole, Trash2, Upload } from "lucide-react";
 import { PageHeading } from "@/components/study/shared";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -21,13 +31,18 @@ import { useStudyStore } from "@/stores/study-store";
 
 export function SettingsScreen() {
   const inputRef = useRef<HTMLInputElement>(null);
+  const modules = useStudyStore((state) => state.modules.length);
+  const reviewers = useStudyStore((state) => state.reviewers.length);
+  const attempts = useStudyStore((state) => Object.keys(state.attempts).length);
   const reload = useStudyStore((state) => state.reload);
+  const clearAllData = useStudyStore((state) => state.clearAllData);
   const [feedback, setFeedback] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string>();
   const [error, setError] = useState<string>();
   const [backupFile, setBackupFile] = useState<File>();
   const [preview, setPreview] = useState<BackupPreview>();
+  const [clearOpen, setClearOpen] = useState(false);
 
   useEffect(() => {
     void settingsRepository.get<boolean>("immediate-feedback").then((value) => {
@@ -108,9 +123,9 @@ export function SettingsScreen() {
   return (
     <div>
       <PageHeading
-        eyebrow="Preferences"
+        eyebrow="App and local data"
         title="Settings"
-        description="Manage persistent local preferences, browser storage, privacy, and versioned backups."
+        description="Manage study behavior, offline resources, backups, and data stored on this device."
       />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
@@ -127,13 +142,6 @@ export function SettingsScreen() {
               </span>
               <Switch checked={feedback} onCheckedChange={(value) => void updateFeedback(value)} />
             </label>
-            <div className="flex min-h-16 items-center justify-between gap-4 rounded-xl border p-4">
-              <span>
-                <span className="block font-bold">Question timer</span>
-                <span className="text-sm text-muted-foreground">Off by default</span>
-              </span>
-              <span className="text-sm font-bold text-muted-foreground">Off</span>
-            </div>
           </CardContent>
         </Card>
         <Card>
@@ -144,21 +152,15 @@ export function SettingsScreen() {
             <SettingsLink
               href="/settings/offline"
               icon={CloudOff}
-              title="Offline manager"
-              detail="Local database and capability status"
-            />
-            <SettingsLink
-              href="/settings/offline#storage"
-              icon={Database}
-              title="Storage"
-              detail="Quota, usage, and persistence request"
+              title="Offline & storage"
+              detail={`${modules} modules, ${reviewers} reviewers, and ${attempts} attempts saved locally`}
             />
             <div className="flex min-h-16 items-center gap-3 rounded-xl border p-4">
               <LockKeyhole className="size-5 text-pink-ink" />
               <div>
                 <p className="font-bold">Private by design</p>
                 <p className="text-sm text-muted-foreground">
-                  No account and no source transfer without consent
+                  No account; source files and reviewer processing never leave this device
                 </p>
               </div>
             </div>
@@ -181,12 +183,17 @@ export function SettingsScreen() {
               aria-label="Choose Study Bloom backup"
               onChange={(event) => void selectBackup(event.target.files?.[0])}
             />
-            <div className="mt-4 flex flex-wrap gap-3">
-              <Button variant="outline" disabled={busy} onClick={() => void exportBackup()}>
-                <Download /> Export backup
-              </Button>
-              <Button variant="outline" disabled={busy} onClick={() => inputRef.current?.click()}>
-                <Upload /> Import backup
+            <div className="mt-5 flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" disabled={busy} onClick={() => void exportBackup()}>
+                  <Download /> Export backup
+                </Button>
+                <Button variant="outline" disabled={busy} onClick={() => inputRef.current?.click()}>
+                  <Upload /> Import backup
+                </Button>
+              </div>
+              <Button variant="destructive" disabled={busy} onClick={() => setClearOpen(true)}>
+                <Trash2 /> Remove all data
               </Button>
             </div>
             {message ? (
@@ -248,6 +255,49 @@ export function SettingsScreen() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog
+        open={clearOpen}
+        onOpenChange={(open) => {
+          if (!open && !busy) setClearOpen(false);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove all local data?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete all modules, imported documents, reviewers, quiz
+              attempts, and preferences stored on this device. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={busy}
+              className="bg-destructive text-white hover:bg-destructive/90"
+              onClick={async (event) => {
+                event.preventDefault();
+                setBusy(true);
+                setError(undefined);
+                setMessage(undefined);
+                try {
+                  await clearAllData();
+                  setMessage("All local data has been removed from this device.");
+                  setClearOpen(false);
+                } catch (caught) {
+                  setError(
+                    caught instanceof Error ? caught.message : "Unable to remove local data.",
+                  );
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              {busy ? "Removing…" : "Remove all data"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

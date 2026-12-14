@@ -2,17 +2,49 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Clock3, Home, Library, Settings, Sparkles } from "lucide-react";
+import { BookOpen, Clock3, Home, Library, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const navigation = [
-  { href: "/", label: "Home", icon: Home },
-  { href: "/library", label: "Library", icon: Library },
-  { href: "/history", label: "History", icon: Clock3 },
-  { href: "/settings", label: "Settings", icon: Settings },
+const creationRoutes = [
+  "/import",
+  "/reviewers/new",
+  "/reviewers/generating",
+  "/reviewers/prompt-builder",
+  "/reviewers/import-preview",
 ];
-const isActive = (pathname: string, href: string) =>
-  href === "/" ? pathname === "/" : pathname.startsWith(href);
+
+const navigation = [
+  {
+    href: "/",
+    label: "Home",
+    icon: Home,
+    matches: (pathname: string) =>
+      pathname === "/" || creationRoutes.some((route) => pathname.startsWith(route)),
+  },
+  {
+    href: "/library",
+    label: "Library",
+    icon: Library,
+    matches: (pathname: string) =>
+      pathname.startsWith("/library") ||
+      pathname.startsWith("/modules/") ||
+      (pathname.startsWith("/reviewers/") &&
+        !creationRoutes.some((route) => pathname.startsWith(route))),
+  },
+  {
+    href: "/history",
+    label: "History",
+    icon: Clock3,
+    matches: (pathname: string) =>
+      pathname.startsWith("/history") || pathname.startsWith("/results/"),
+  },
+  {
+    href: "/settings",
+    label: "Settings",
+    icon: Settings,
+    matches: (pathname: string) => pathname.startsWith("/settings"),
+  },
+];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -35,7 +67,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <nav aria-label="Primary navigation" className="space-y-2">
           {navigation.map((item) => {
             const Icon = item.icon;
-            const active = isActive(pathname, item.href);
+            const active = item.matches(pathname);
             return (
               <Link
                 key={item.href}
@@ -54,14 +86,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
-        <div className="mt-auto rounded-2xl border bg-card p-4 text-sm soft-shadow">
-          <div className="mb-2 flex items-center gap-2 font-bold text-pink-ink">
-            <Sparkles className="size-4" /> Demo workspace
-          </div>
-          <p className="text-xs leading-5 text-muted-foreground">
-            All content and progress shown in phase 01 are sample data.
-          </p>
-        </div>
       </aside>
       <div className="md:col-start-2">
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b bg-background/95 px-5 backdrop-blur md:hidden">
@@ -74,9 +98,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
             Study Bloom
           </Link>
-          <span className="rounded-full bg-blush px-3 py-1 text-xs font-bold text-pink-ink">
-            Sample UI
-          </span>
         </header>
         <main className="mx-auto min-h-[calc(100svh-4rem)] w-full max-w-[1240px] px-4 py-6 pb-28 sm:px-6 md:min-h-svh md:px-8 md:py-8 md:pb-10 xl:px-10">
           {children}
@@ -88,7 +109,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         {navigation.map((item) => {
           const Icon = item.icon;
-          const active = isActive(pathname, item.href);
+          const active = item.matches(pathname);
           return (
             <Link
               key={item.href}

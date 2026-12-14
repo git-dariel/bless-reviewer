@@ -24,14 +24,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
-import type {
-  AnswerSelection,
-  CommittedAnswer,
-  MatchingQuestion,
-  MultiSelectQuestion,
-  Question,
+import { StatePanel } from "@/components/study/shared";
+import {
+  questionTypeLabel,
+  type AnswerSelection,
+  type CommittedAnswer,
+  type MatchingQuestion,
+  type MultiSelectQuestion,
+  type Question,
 } from "@/domain/study";
-import { questionTypeLabel } from "@/fixtures/study-demo";
 import { cn } from "@/lib/utils";
 import { useStudyStore } from "@/stores/study-store";
 
@@ -69,7 +70,7 @@ export function QuizScreen({ attemptId }: { attemptId: string }) {
       <div className="grid min-h-svh place-items-center px-4 text-center" role="alert">
         <div>
           <XCircle className="mx-auto size-7 text-error-ink" />
-          <p className="mt-3 font-bold">This sample attempt could not be loaded.</p>
+          <p className="mt-3 font-bold">This quiz attempt could not be loaded.</p>
           <p className="mt-1 text-sm text-muted-foreground">{loadError}</p>
           <Button asChild className="mt-4">
             <Link href="/library">Return to library</Link>
@@ -84,7 +85,7 @@ export function QuizScreen({ attemptId }: { attemptId: string }) {
       <div className="grid min-h-svh place-items-center text-center" aria-busy="true">
         <div>
           <LoaderCircle className="mx-auto size-7 animate-spin text-pink-ink motion-reduce:animate-none" />
-          <p className="mt-3 font-bold">Loading your sample attempt…</p>
+          <p className="mt-3 font-bold">Loading your quiz attempt…</p>
         </div>
       </div>
     );
@@ -159,7 +160,7 @@ export function QuizScreen({ attemptId }: { attemptId: string }) {
             />
           </div>
           <span className="hidden rounded-full bg-blush px-3 py-1 text-xs font-bold text-pink-ink sm:block">
-            Sample quiz
+            Local quiz
           </span>
         </div>
       </header>
@@ -224,9 +225,7 @@ export function QuizScreen({ attemptId }: { attemptId: string }) {
             <div className="mt-4 rounded-xl bg-white/65 p-3 text-sm">
               <p className="font-bold">Source · {question.source.location}</p>
               <p className="mt-1 italic text-foreground/75">“{question.source.excerpt}”</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {question.source.document} · sample reference
-              </p>
+              <p className="mt-1 text-xs text-muted-foreground">{question.source.document}</p>
             </div>
           </div>
         ) : null}
@@ -314,6 +313,14 @@ function QuestionInput({
   setActiveTerm: (value?: string) => void;
   commit: (selection: AnswerSelection) => Promise<void>;
 }) {
+  if (question.type === "essay") {
+    return (
+      <StatePanel
+        title="Essay practice is not available yet"
+        description="This question needs a manually scored response. Return to the reviewer to study its suggested answer and rubric."
+      />
+    );
+  }
   if (question.type === "matching") {
     const committedPairs =
       answer && typeof answer.selection === "object" && !Array.isArray(answer.selection)

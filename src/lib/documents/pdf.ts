@@ -5,6 +5,50 @@ import { recognizeImage, type OcrProgress } from "@/lib/documents/ocr";
 
 export const MAX_PDF_PAGES = 200;
 
+type PositionedTextItem = {
+  str: string;
+  transform: number[];
+  hasEOL?: boolean;
+};
+
+/** Preserve visible PDF lines instead of flattening every text item into one paragraph. */
+export function reconstructPdfText(items: unknown[]) {
+  const textItems = items.filter(
+    (item): item is PositionedTextItem =>
+      typeof item === "object" &&
+      item !== null &&
+      "str" in item &&
+      typeof item.str === "string" &&
+      "transform" in item &&
+      Array.isArray(item.transform),
+  );
+  const lines: Array<{ y: number; items: Array<{ x: number; text: string }> }> = [];
+  for (const item of textItems) {
+    const text = item.str.trim();
+    if (!text) continue;
+    const x = Number(item.transform[4] ?? 0);
+    const y = Number(item.transform[5] ?? 0);
+    let line = lines.find((candidate) => Math.abs(candidate.y - y) <= 2);
+    if (!line) {
+      line = { y, items: [] };
+      lines.push(line);
+    }
+    line.items.push({ x, text });
+  }
+  return lines
+    .sort((left, right) => right.y - left.y)
+    .map((line) =>
+      line.items
+        .sort((left, right) => left.x - right.x)
+        .map((item) => item.text)
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim(),
+    )
+    .filter(Boolean)
+    .join("\n");
+}
+
 export async function extractPdf(
   blob: Blob,
   options: {
@@ -32,10 +76,7 @@ export async function extractPdf(
       throwIfAborted(options.signal);
       const page = await pdf.getPage(pageNumber);
       const content = await page.getTextContent();
-      const embeddedText = content.items
-        .map((item) => ("str" in item ? item.str : ""))
-        .join(" ")
-        .trim();
+      const embeddedText = reconstructPdfText(content.items);
       if (embeddedText.replace(/\W/g, "").length >= 24) {
         units.push({ text: embeddedText, pageNumber, method: "embedded-text" });
       } else {

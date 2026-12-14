@@ -1,5 +1,16 @@
+import { Suspense } from "react";
+import { RouteScreenSkeleton } from "@/components/study/shared";
 import { QuizScreen } from "@/features/quiz/quiz-screen";
-export default async function Page({ params }: PageProps<"/quiz/[id]">) {
+
+async function Quiz({ params }: Pick<PageProps<"/quiz/[id]">, "params">) {
   const { id } = await params;
   return <QuizScreen attemptId={id} />;
+}
+
+export default function Page({ params }: PageProps<"/quiz/[id]">) {
+  return (
+    <Suspense fallback={<RouteScreenSkeleton label="Loading quiz" />}>
+      <Quiz params={params} />
+    </Suspense>
+  );
 }

@@ -18,7 +18,6 @@ import type {
   ReviewerDetail,
   ReviewerSummary,
 } from "@/domain/study";
-import { demoModule, demoQuestions, demoReviewers } from "@/fixtures/study-demo";
 import {
   DATABASE_VERSION,
   type StudyDatabase,
@@ -29,14 +28,6 @@ import {
 const clone = <T>(value: T): T => structuredClone(value);
 const now = () => new Date().toISOString();
 
-const defaultConfig: ReviewerConfig = {
-  questionCount: 50,
-  questionTypes: ["mcq", "multi_select", "matching", "true_false"],
-  difficulty: "mixed",
-  mode: "smart",
-  onlineConsent: false,
-};
-
 function createId(prefix: string) {
   return `${prefix}-${globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)}`;
 }
@@ -45,7 +36,9 @@ function toAttemptEntity(attempt: QuizAttempt): AttemptEntity {
   const optionOrders: Record<string, string[]> = {};
   const pairOrders: Record<string, string[]> = {};
   for (const question of attempt.questions) {
-    if (question.type === "matching") {
+    if (question.type === "essay") {
+      continue;
+    } else if (question.type === "matching") {
       pairOrders[question.id] = question.definitions.map((item) => item.id);
     } else {
       optionOrders[question.id] = question.options.map((item) => item.id);
@@ -111,31 +104,6 @@ function fromAttemptEntity(entity: AttemptEntity, answers: AnswerEntity[]): Quiz
   };
 }
 
-function historicalAttempt() {
-  let attempt = createAttempt({
-    id: "result-42",
-    reviewerId: "networking-50",
-    reviewerTitle: "Networking Midterm Review",
-    questions: demoQuestions,
-    createdAt: "2026-12-12T08:00:00.000Z",
-  });
-  attempt = commitAnswer(attempt, demoQuestions[0].id, "dns", "2026-12-12T08:01:00.000Z");
-  attempt = commitAnswer(
-    attempt,
-    demoQuestions[1].id,
-    demoQuestions[1].type === "multi_select" ? demoQuestions[1].correctOptionIds : [],
-    "2026-12-12T08:02:00.000Z",
-  );
-  attempt = commitAnswer(
-    attempt,
-    demoQuestions[2].id,
-    demoQuestions[2].type === "matching" ? demoQuestions[2].correctPairs : {},
-    "2026-12-12T08:03:00.000Z",
-  );
-  attempt = commitAnswer(attempt, demoQuestions[3].id, "false", "2026-12-12T08:04:00.000Z");
-  return completeAttempt(attempt, "2026-12-12T08:05:00.000Z");
-}
-
 export class DexieStudyRepository implements StudyRepository {
   constructor(private readonly database: () => StudyDatabase = getDatabase) {}
 
@@ -143,10 +111,19 @@ export class DexieStudyRepository implements StudyRepository {
     await this.database().modules.add(structuredClone(moduleRecord));
   }
 
+  /** Isolated test-fixture support. Runtime initialization must never call this method. */
   async seedIfEmpty() {
+    if (process.env.NODE_ENV !== "test")
+      throw new Error("Fixture seeding is available only to automated tests.");
     const db = this.database();
-    if ((await db.modules.count()) > 0) return;
+    if (await db.modules.count()) return;
+    const { demoModule, demoQuestions, demoReviewers } = await import("@/fixtures/study-demo");
     const timestamp = now();
+    const config: ReviewerConfig = {
+      questionCount: 50,
+      questionTypes: ["mcq", "multi_select", "matching", "true_false"],
+      difficulty: "mixed",
+    };
     const moduleEntity: ModuleEntity = {
       id: demoModule.id,
       title: demoModule.title,
@@ -160,7 +137,7 @@ export class DexieStudyRepository implements StudyRepository {
       id: reviewer.id,
       moduleId: demoModule.id,
       title: reviewer.title,
-      config: { ...defaultConfig, questionCount: reviewer.questionCount },
+      config: { ...config, questionCount: reviewer.questionCount },
       questionRevisionIds:
         reviewer.id === "networking-50"
           ? demoQuestions.map((question) => question.revisionId)
@@ -169,34 +146,52 @@ export class DexieStudyRepository implements StudyRepository {
       updatedAt: timestamp,
       schemaVersion: DATABASE_VERSION,
     }));
-    const revisions: QuestionRevisionEntity[] = reviewers.flatMap((reviewer) => {
-      const questions = reviewer.id === "networking-50" ? demoQuestions : demoQuestions.slice(0, 2);
-      return questions.map((question) => {
-        const revisionId =
-          reviewer.id === "networking-50"
-            ? question.revisionId
-            : `${reviewer.id}-${question.revisionId}`;
-        return {
-          id: revisionId,
-          questionId: question.id,
-          reviewerId: reviewer.id,
-          question: { ...clone(question), revisionId },
-          createdAt: timestamp,
-          schemaVersion: DATABASE_VERSION,
-        };
-      });
+    const revisions: QuestionRevisionEntity[] = reviewers.flatMap((reviewer) =>
+      (reviewer.id === "networking-50" ? demoQuestions : demoQuestions.slice(0, 2)).map(
+        (question) => {
+          const id =
+            reviewer.id === "networking-50"
+              ? question.revisionId
+              : `${reviewer.id}-${question.revisionId}`;
+          return {
+            id,
+            questionId: question.id,
+            reviewerId: reviewer.id,
+            question: { ...clone(question), revisionId: id },
+            createdAt: timestamp,
+            schemaVersion: DATABASE_VERSION,
+          };
+        },
+      ),
+    );
+    let attempt = createAttempt({
+      id: "result-42",
+      reviewerId: "networking-50",
+      reviewerTitle: "Networking Midterm Review",
+      questions: demoQuestions,
+      createdAt: timestamp,
     });
-    const attempt = historicalAttempt();
+    for (const question of demoQuestions) {
+      const selection =
+        question.type === "essay"
+          ? ""
+          : question.type === "matching"
+            ? question.correctPairs
+            : question.type === "multi_select"
+              ? question.correctOptionIds
+              : question.correctOptionId;
+      attempt = commitAnswer(attempt, question.id, selection, timestamp);
+    }
+    attempt = completeAttempt(attempt, timestamp);
     const documents: DocumentEntity[] = demoModule.documents.map((document) => {
-      const mime = document.name.endsWith(".pdf") ? "application/pdf" : "text/plain";
-      const blob = new Blob(["Sample placeholder. Document extraction begins in Phase 04."], {
-        type: mime,
+      const blob = new Blob(["Phase 04 automated test fixture."], {
+        type: document.name.endsWith(".pdf") ? "application/pdf" : "text/plain",
       });
       return {
         id: document.id,
         moduleId: demoModule.id,
         name: document.name,
-        mime,
+        mime: blob.type,
         size: blob.size,
         blob,
         extractionStatus: "stored",

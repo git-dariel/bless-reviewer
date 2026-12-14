@@ -1,186 +1,117 @@
 "use client";
-
 import { useEffect, useState } from "react";
-import {
-  AlertTriangle,
-  CheckCircle2,
-  CloudOff,
-  Download,
-  HardDrive,
-  Smartphone,
-} from "lucide-react";
-import { DemoBadge, PageHeading } from "@/components/study/shared";
+import { Archive, Database, FileText, ScanText } from "lucide-react";
+import { PageHeading } from "@/components/study/shared";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import type { CapabilityStatus } from "@/domain/study";
 import type { StorageSnapshot } from "@/domain/local-data";
-import { storageService } from "@/services/local";
-import { useStudyStore } from "@/stores/study-store";
+import { backupService, storageService } from "@/services/local";
 
-const statusLabel: Record<CapabilityStatus, string> = {
-  ready: "Ready",
-  unavailable: "Unavailable",
-  not_prepared: "Not prepared",
-  unsupported: "Unsupported",
-};
-
+function size(value?: number) {
+  if (value === undefined) return "Not reported";
+  if (value < 1024 * 1024) return `${Math.round(value / 1024)} KB`;
+  return `${(value / 1024 / 1024).toFixed(1)} MB`;
+}
 export function OfflineScreen() {
-  const [full, setFull] = useState(false);
-  const [storage, setStorage] = useState<StorageSnapshot>({ supported: false, persisted: false });
-  const [storageError, setStorageError] = useState<string>();
-  const capabilities = useStudyStore((state) => state.capabilities);
+  const [storage, setStorage] = useState<StorageSnapshot>();
+  const [message, setMessage] = useState<string>();
   useEffect(() => {
-    void storageService
-      .estimate()
-      .then(setStorage)
-      .catch(() => {
-        setStorageError("This browser did not provide a storage estimate.");
-      });
+    void storageService.estimate().then(setStorage);
   }, []);
-  const assets = [
-    {
-      name: "Offline quiz practice",
-      status: capabilities.offlinePractice,
-      detail: "Durable IndexedDB records on this device",
-    },
-    {
-      name: "Document parsers",
-      status: capabilities.documentParsing,
-      detail: "Phase 04 capability",
-    },
-    { name: "OCR resources", status: capabilities.ocr, detail: "Phase 04 capability" },
-    {
-      name: "Local quiz generation",
-      status: capabilities.offlineGeneration,
-      detail: "No model selected",
-    },
-    {
-      name: "Online generation",
-      status: capabilities.onlineGeneration,
-      detail: "No provider connected",
-    },
-  ];
-
+  async function exportBackup() {
+    const blob = await backupService.export();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `study-bloom-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    setMessage("Backup exported.");
+  }
   return (
-    <div>
+    <div className="mx-auto max-w-4xl space-y-6">
       <PageHeading
-        eyebrow="Capability preview"
-        title="Offline manager"
-        description="Quiz records and source files use this browser's local database. No service worker, parser, OCR asset, or model is installed yet."
-        actions={<DemoBadge />}
+        eyebrow="Local resources"
+        title="Offline Manager"
+        description="Review browser storage, document tools, backups, and current offline readiness. No model download or GPU is required."
       />
-      <div className="grid gap-6 lg:grid-cols-[1.2fr_.8fr]">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <CloudOff className="size-5 text-pink-ink" /> Preparation status
+              <Database />
+              Local storage
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
-            {assets.map((asset) => {
-              const ready = asset.status === "ready";
-              const Icon = ready ? CheckCircle2 : AlertTriangle;
-              return (
-                <div key={asset.name} className="flex items-center gap-3 rounded-xl border p-4">
-                  <span
-                    className={`grid size-9 place-items-center rounded-full ${ready ? "bg-sage-soft text-success-ink" : "bg-muted text-muted-foreground"}`}
-                  >
-                    <Icon className="size-4" />
-                  </span>
-                  <div className="flex-1">
-                    <p className="font-bold">{asset.name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {statusLabel[asset.status]} · {asset.detail}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-            <Button className="mt-2 w-full" disabled>
-              <Download /> Prepare for offline (Phase 04)
+          <CardContent className="space-y-2 text-sm">
+            <p>
+              Used: <strong>{size(storage?.usage)}</strong>
+            </p>
+            <p>
+              Available quota: <strong>{size(storage?.quota)}</strong>
+            </p>
+            <p>
+              Persistent: <strong>{storage?.persisted ? "Yes" : "Not guaranteed"}</strong>
+            </p>
+            <Button
+              variant="outline"
+              onClick={() => void storageService.requestPersistence().then(setStorage)}
+            >
+              Request persistent storage
             </Button>
           </CardContent>
         </Card>
-        <div className="space-y-6">
-          <Card id="storage">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <HardDrive className="size-5 text-pink-ink" /> Storage preview
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-end justify-between">
-                <p className="text-2xl font-extrabold">
-                  {full ? "1.9 GB" : formatBytes(storage.usage)}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  of {full ? "2 GB" : formatBytes(storage.quota)}
-                </p>
-              </div>
-              <Progress
-                value={full ? 95 : (storage.percentage ?? 0)}
-                className="mt-3 h-2.5 [&_[data-slot=progress-indicator]]:bg-sage"
-              />
-              {full ? (
-                <div
-                  role="alert"
-                  className="mt-4 rounded-xl bg-error-soft p-3 text-sm text-error-ink"
-                >
-                  <strong>Storage almost full.</strong> A real download would pause before risking
-                  data loss.
-                </div>
-              ) : null}
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() =>
-                    void storageService
-                      .requestPersistence()
-                      .then(setStorage)
-                      .catch(() => setStorageError("Persistent storage could not be requested."))
-                  }
-                >
-                  {storage.persisted ? "Persistent storage granted" : "Request persistent storage"}
-                </Button>
-                <Button variant="ghost" onClick={() => setFull(!full)}>
-                  {full ? "Reset preview" : "Preview storage-full state"}
-                </Button>
-              </div>
-              <p className="mt-3 text-xs text-muted-foreground">
-                Browser retention policies still apply. Safari may not expose a persistence request;
-                keep backups for important data.
-              </p>
-              {storageError ? (
-                <p role="alert" className="mt-3 text-sm font-bold text-error-ink">
-                  {storageError}
-                </p>
-              ) : null}
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Smartphone className="size-5 text-pink-ink" /> Install guide
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="text-sm leading-6 text-muted-foreground">
-              <p>On iPad Safari, the future PWA can be added with Share → Add to Home Screen.</p>
-              <p className="mt-2 font-bold text-foreground">
-                Installation is not available until the PWA phase.
-              </p>
-            </CardContent>
-          </Card>
-        </div>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <FileText />
+              Reviewer engine
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-sm text-muted-foreground">
+            Document classification, question extraction, answer mapping, standardized parsing, and
+            rule-based construction run locally. Advanced offline app-shell caching remains Phase
+            07.
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <ScanText />
+              OCR resources
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-sm text-muted-foreground">
+            English OCR resources are bundled for scanned imports. Accuracy depends on scan quality,
+            layout, and handwriting.
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Archive />
+              Backup
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm text-muted-foreground">
+            <p>
+              Export a versioned local backup before clearing browser data. Restoration remains
+              available from Settings.
+            </p>
+            <Button onClick={() => void exportBackup()}>Export backup</Button>
+            {message ? <p role="status">{message}</p> : null}
+          </CardContent>
+        </Card>
       </div>
+      <Card>
+        <CardContent className="pt-6 text-sm text-muted-foreground">
+          <strong>Obsolete AI resources:</strong> Study Bloom no longer creates or manages model
+          downloads. Existing browser cache entries from earlier development builds are not deleted
+          automatically because ownership cannot be proven safely; clearing site cache through
+          browser settings may remove app resources and should be done only after exporting a
+          backup.
+        </CardContent>
+      </Card>
     </div>
   );
-}
-
-function formatBytes(bytes?: number) {
-  if (typeof bytes !== "number") return "unknown";
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-  return `${(bytes / 1024 / 1024 / 1024).toFixed(1)} GB`;
 }

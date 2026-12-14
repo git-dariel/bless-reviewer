@@ -1,6 +1,7 @@
 "use client";
 
 import { create } from "zustand";
+import { getDatabase } from "@/lib/db/database";
 import {
   commitAnswer,
   completeAttempt,
@@ -20,7 +21,6 @@ import type {
   ReviewerDetail,
   ReviewerSummary,
 } from "@/domain/study";
-import { demoModule, demoQuestions, demoReviewers } from "@/fixtures/study-demo";
 import {
   capabilityService,
   generationJobRepository,
@@ -33,51 +33,14 @@ const defaultConfig: ReviewerConfig = {
   questionCount: 50,
   questionTypes: ["mcq", "multi_select", "matching", "true_false"],
   difficulty: "mixed",
-  mode: "smart",
-  onlineConsent: false,
 };
 
 const defaultCapabilities: CapabilitySnapshot = {
   offlinePractice: "ready",
-  offlineGeneration: "unsupported",
+  localGeneration: "not_prepared",
   documentParsing: "not_prepared",
   ocr: "not_prepared",
-  onlineGeneration: "unavailable",
 };
-
-const initialModule: ModuleRecord = {
-  id: demoModule.id,
-  title: demoModule.title,
-  description: demoModule.description,
-  documentCount: demoModule.documents.length,
-  topicCount: demoModule.topics.length,
-  updatedLabel: "Today",
-};
-
-function historicalAttempt() {
-  let attempt = createAttempt({
-    id: "result-42",
-    reviewerId: "networking-50",
-    reviewerTitle: "Networking Midterm Review",
-    questions: demoQuestions,
-    createdAt: "2026-12-12T08:00:00.000Z",
-  });
-  attempt = commitAnswer(attempt, demoQuestions[0].id, "dns", "2026-12-12T08:01:00.000Z");
-  attempt = commitAnswer(
-    attempt,
-    demoQuestions[1].id,
-    demoQuestions[1].type === "multi_select" ? demoQuestions[1].correctOptionIds : [],
-    "2026-12-12T08:02:00.000Z",
-  );
-  attempt = commitAnswer(
-    attempt,
-    demoQuestions[2].id,
-    demoQuestions[2].type === "matching" ? demoQuestions[2].correctPairs : {},
-    "2026-12-12T08:03:00.000Z",
-  );
-  attempt = commitAnswer(attempt, demoQuestions[3].id, "false", "2026-12-12T08:04:00.000Z");
-  return completeAttempt(attempt, "2026-12-12T08:05:00.000Z");
-}
 
 type StudyState = {
   initialized: boolean;
@@ -87,16 +50,19 @@ type StudyState = {
   reviewerDetails: Record<string, ReviewerDetail>;
   attempts: Record<string, QuizAttempt>;
   config: ReviewerConfig;
+  activeModuleId?: string;
   generationJob?: GenerationJob;
   capabilities: CapabilitySnapshot;
   error?: string;
   initialize: () => Promise<void>;
   renameModule: (id: string, title: string) => Promise<void>;
   deleteModule: (id: string) => Promise<void>;
+  deleteAttempt: (id: string) => Promise<void>;
+  clearAllData: () => Promise<void>;
   loadReviewer: (id: string) => Promise<ReviewerDetail | undefined>;
   updateQuestion: (reviewerId: string, question: Question) => Promise<void>;
   deleteQuestion: (reviewerId: string, questionId: string) => Promise<void>;
-  saveConfig: (config: ReviewerConfig) => Promise<void>;
+  saveConfig: (config: ReviewerConfig, moduleId: string) => Promise<void>;
   reload: () => Promise<void>;
   ensureAttempt: (id: string) => Promise<QuizAttempt>;
   commitAttemptAnswer: (
@@ -108,7 +74,6 @@ type StudyState = {
   finishAttempt: (attemptId: string) => Promise<void>;
   startGeneration: () => Promise<void>;
   advanceGeneration: () => Promise<void>;
-  failGeneration: () => Promise<void>;
   cancelGeneration: () => Promise<void>;
   retryGeneration: () => Promise<void>;
   acceptPartialGeneration: () => Promise<void>;
@@ -117,8 +82,8 @@ type StudyState = {
 export const useStudyStore = create<StudyState>((set, get) => ({
   initialized: false,
   busy: false,
-  modules: [initialModule],
-  reviewers: demoReviewers,
+  modules: [],
+  reviewers: [],
   reviewerDetails: {},
   attempts: {},
   config: defaultConfig,
@@ -128,7 +93,6 @@ export const useStudyStore = create<StudyState>((set, get) => ({
     if (get().initialized) return;
     set({ busy: true, error: undefined });
     try {
-      await studyRepository.seedIfEmpty();
       const [modules, reviewers, capabilities, savedAttempts, savedConfig, jobs] =
         await Promise.all([
           studyRepository.listModules(),
@@ -154,7 +118,7 @@ export const useStudyStore = create<StudyState>((set, get) => ({
       });
     } catch (error) {
       set({
-        error: error instanceof Error ? error.message : "Unable to load sample data",
+        error: error instanceof Error ? error.message : "Unable to load local data",
         busy: false,
       });
     }
@@ -198,6 +162,74 @@ export const useStudyStore = create<StudyState>((set, get) => ({
     } catch (error) {
       set({
         error: error instanceof Error ? error.message : "Unable to delete this local module",
+        busy: false,
+      });
+      throw error;
+    }
+  },
+
+  deleteAttempt: async (id) => {
+    set({ busy: true, error: undefined });
+    try {
+      await studyRepository.deleteAttempt(id);
+      set((state) => {
+        const nextAttempts = { ...state.attempts };
+        delete nextAttempts[id];
+        return { attempts: nextAttempts, busy: false };
+      });
+    } catch (error) {
+      set({
+        error: error instanceof Error ? error.message : "Unable to delete this quiz attempt",
+        busy: false,
+      });
+      throw error;
+    }
+  },
+
+  clearAllData: async () => {
+    set({ busy: true, error: undefined });
+    try {
+      const db = getDatabase();
+      await db.transaction(
+        "rw",
+        [
+          db.modules,
+          db.documents,
+          db.chunks,
+          db.reviewers,
+          db.questionRevisions,
+          db.attempts,
+          db.answers,
+          db.jobs,
+          db.settings,
+        ],
+        async () => {
+          await Promise.all([
+            db.modules.clear(),
+            db.documents.clear(),
+            db.chunks.clear(),
+            db.reviewers.clear(),
+            db.questionRevisions.clear(),
+            db.attempts.clear(),
+            db.answers.clear(),
+            db.jobs.clear(),
+            db.settings.clear(),
+          ]);
+        },
+      );
+      set({
+        modules: [],
+        reviewers: [],
+        reviewerDetails: {},
+        attempts: {},
+        config: defaultConfig,
+        activeModuleId: undefined,
+        generationJob: undefined,
+        busy: false,
+      });
+    } catch (error) {
+      set({
+        error: error instanceof Error ? error.message : "Unable to clear local data",
         busy: false,
       });
       throw error;
@@ -250,9 +282,9 @@ export const useStudyStore = create<StudyState>((set, get) => ({
     });
   },
 
-  saveConfig: async (config) => {
+  saveConfig: async (config, moduleId) => {
     const saved = structuredClone(config);
-    set({ config: saved, generationJob: undefined });
+    set({ config: saved, activeModuleId: moduleId, generationJob: undefined });
     await settingsRepository.set("reviewer-config", saved);
   },
 
@@ -268,23 +300,30 @@ export const useStudyStore = create<StudyState>((set, get) => ({
       ? id.slice("retake-".length)
       : id.startsWith("mistakes-")
         ? id.slice("mistakes-".length)
-        : "result-42";
-    const source =
-      get().attempts[sourceId] ??
-      (await studyRepository.getAttempt(sourceId)) ??
-      get().attempts["result-42"] ??
-      (await studyRepository.getAttempt("result-42")) ??
-      historicalAttempt();
-    const attempt = id.startsWith("mistakes-")
-      ? createMistakeAttempt(source, id)
-      : id.startsWith("retake-")
-        ? createRetake(source, id)
-        : createAttempt({
-            id,
-            reviewerId: "networking-50",
-            reviewerTitle: "Networking Midterm Review",
-            questions: demoQuestions,
-          });
+        : undefined;
+    let attempt: QuizAttempt;
+    if (sourceId) {
+      const source = get().attempts[sourceId] ?? (await studyRepository.getAttempt(sourceId));
+      if (!source) throw new Error("The original quiz attempt could not be found.");
+      attempt = id.startsWith("mistakes-")
+        ? createMistakeAttempt(source, id)
+        : createRetake(source, id);
+    } else {
+      const reviewer = await studyRepository.getReviewer(id);
+      if (!reviewer || !reviewer.questions.length)
+        throw new Error("This reviewer has no questions yet.");
+      if (reviewer.questions.some((question) => question.type === "essay")) {
+        throw new Error(
+          "This reviewer includes essay questions that require manual scoring. Open the reviewer to study the complete question set.",
+        );
+      }
+      attempt = createAttempt({
+        id,
+        reviewerId: reviewer.id,
+        reviewerTitle: reviewer.title,
+        questions: reviewer.questions,
+      });
+    }
     await studyRepository.saveAttempt(attempt);
     set((state) => ({ attempts: { ...state.attempts, [id]: attempt } }));
     return attempt;
@@ -315,23 +354,33 @@ export const useStudyStore = create<StudyState>((set, get) => ({
   },
 
   startGeneration: async () => {
-    const generationJob = await generationService.start(get().config);
-    set({ generationJob });
+    set({ busy: true, error: undefined });
+    try {
+      const moduleId = get().activeModuleId;
+      if (!moduleId) throw new Error("Choose a module before generating a reviewer.");
+      const generationJob = await generationService.start(get().config, moduleId);
+      set({ generationJob, busy: false });
+    } catch (error) {
+      set({
+        error: error instanceof Error ? error.message : "Local generation could not start.",
+        busy: false,
+      });
+    }
   },
   advanceGeneration: async () => {
     const job = get().generationJob;
-    if (!job) return;
-    set({ generationJob: await generationService.advance(job) });
-  },
-  failGeneration: async () => {
-    const job = get().generationJob;
-    if (!job) return;
-    set({
-      generationJob: await generationService.fail(
-        job,
-        "The mock adapter could not validate the current batch.",
-      ),
-    });
+    if (!job || job.status !== "running") return;
+    try {
+      const next = await generationService.advance(job);
+      const currentStatus = get().generationJob?.status;
+      if (currentStatus === "cancelled" || currentStatus === "partial") return;
+      set({ generationJob: next, error: undefined });
+    } catch (error) {
+      const currentStatus = get().generationJob?.status;
+      if (currentStatus === "cancelled" || currentStatus === "partial") return;
+      const message = error instanceof Error ? error.message : "Local generation failed.";
+      set({ generationJob: await generationService.fail(job, message), error: message });
+    }
   },
   cancelGeneration: async () => {
     const job = get().generationJob;

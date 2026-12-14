@@ -34,6 +34,7 @@ export function shuffle<T>(values: T[], random: () => number): T[] {
 }
 
 function shuffleQuestion(question: Question, random: () => number): Question {
+  if (question.type === "essay") return question;
   if (question.type === "matching") {
     return { ...question, definitions: shuffle(question.definitions, random) };
   }
@@ -76,6 +77,7 @@ export function createAttempt(input: {
 }
 
 export function evaluateAnswer(question: Question, selection: AnswerSelection): boolean {
+  if (question.type === "essay") return false;
   if (question.type === "matching") {
     if (typeof selection !== "object" || Array.isArray(selection)) return false;
     return Object.entries(question.correctPairs).every(([termId, definitionId]) => {
@@ -123,7 +125,7 @@ export function completeAttempt(
 }
 
 export function scoreAttempt(attempt: QuizAttempt): QuizScore {
-  const types: QuestionType[] = ["mcq", "multi_select", "matching", "true_false"];
+  const types: QuestionType[] = ["mcq", "multi_select", "matching", "true_false", "essay"];
   const correct = Object.values(attempt.answers).filter((answer) => answer.correct).length;
   const total = attempt.questions.length;
   return {

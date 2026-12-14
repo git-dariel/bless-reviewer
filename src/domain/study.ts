@@ -1,10 +1,18 @@
-export type QuestionType = "mcq" | "multi_select" | "matching" | "true_false";
+export type QuestionType = "mcq" | "multi_select" | "matching" | "true_false" | "essay";
+
+export const questionTypeLabel: Record<QuestionType, string> = {
+  mcq: "Multiple choice",
+  multi_select: "Multiple select",
+  matching: "Matching",
+  true_false: "True / False",
+  essay: "Essay",
+};
 export type Difficulty = "mixed" | "easy" | "medium" | "hard";
-export type GenerationMode = "smart" | "local" | "online";
 
 export type Option = { id: string; label: string };
 
 export type SourceReference = {
+  chunkId?: string;
   document: string;
   location: string;
   excerpt: string;
@@ -14,6 +22,7 @@ type BaseQuestion = {
   id: string;
   revisionId: string;
   type: QuestionType;
+  difficulty: Exclude<Difficulty, "mixed">;
   prompt: string;
   explanation: string;
   source: SourceReference;
@@ -38,7 +47,14 @@ export type MatchingQuestion = BaseQuestion & {
   correctPairs: Record<string, string>;
 };
 
-export type Question = ChoiceQuestion | MultiSelectQuestion | MatchingQuestion;
+export type EssayQuestion = BaseQuestion & {
+  type: "essay";
+  points: number;
+  suggestedAnswer?: string;
+  rubric?: string;
+};
+
+export type Question = ChoiceQuestion | MultiSelectQuestion | MatchingQuestion | EssayQuestion;
 
 export type AnswerSelection = string | string[] | Record<string, string>;
 
@@ -86,8 +102,6 @@ export type ReviewerConfig = {
   questionCount: number;
   questionTypes: QuestionType[];
   difficulty: Difficulty;
-  mode: GenerationMode;
-  onlineConsent: boolean;
 };
 
 export type ModuleRecord = {
@@ -135,15 +149,23 @@ export type GenerationJob = {
   batch: number;
   totalBatches: number;
   error?: string;
-  consentGranted: boolean;
+  moduleId: string;
+  reviewerId?: string;
+  stage: string;
+  validatedQuestions: Question[];
+  warnings: string[];
+  /** Consecutive batches that produced no valid question; drives early stopping. */
+  consecutiveFailedBatches?: number;
+  /** Per-chunk failure counts used to deprioritize exhausted source chunks. */
+  chunkFailures?: Record<string, number>;
+  config: ReviewerConfig;
 };
 
 export type CapabilityStatus = "ready" | "unavailable" | "not_prepared" | "unsupported";
 
 export type CapabilitySnapshot = {
   offlinePractice: CapabilityStatus;
-  offlineGeneration: CapabilityStatus;
+  localGeneration: CapabilityStatus;
   documentParsing: CapabilityStatus;
   ocr: CapabilityStatus;
-  onlineGeneration: CapabilityStatus;
 };

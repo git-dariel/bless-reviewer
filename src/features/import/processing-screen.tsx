@@ -11,14 +11,16 @@ import type { DocumentEntity } from "@/domain/local-data";
 import { readActiveImportBatch } from "@/lib/documents/import-batch";
 import { documentProcessingService, documentRepository } from "@/services/local";
 
-const MODULE_ID = "networking-fundamentals";
-
 export function ProcessingScreen() {
   const [documents, setDocuments] = useState<DocumentEntity[]>([]);
   const [running, setRunning] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [workflow, setWorkflow] = useState<"existing-reviewer" | "study-materials">(
+    "study-materials",
+  );
   const controller = useRef<AbortController | undefined>(undefined);
   const batchIds = useRef<Set<string>>(new Set());
+  const moduleId = useRef<string | undefined>(undefined);
 
   const selectActiveBatch = useCallback((records: DocumentEntity[]) => {
     if (batchIds.current.size) {
@@ -30,7 +32,8 @@ export function ProcessingScreen() {
   }, []);
 
   const refresh = useCallback(async () => {
-    const records = await documentRepository.listByModule(MODULE_ID);
+    if (!moduleId.current) return [];
+    const records = await documentRepository.listByModule(moduleId.current);
     setDocuments(selectActiveBatch(records).filter((document) => document.format));
     setLoaded(true);
     return records;
@@ -77,8 +80,17 @@ export function ProcessingScreen() {
 
   useEffect(() => {
     let active = true;
-    batchIds.current = new Set(readActiveImportBatch());
-    void documentRepository.listByModule(MODULE_ID).then((records) => {
+    const batch = readActiveImportBatch();
+    moduleId.current = batch?.moduleId;
+    if (batch?.workflow) {
+      queueMicrotask(() => setWorkflow(batch.workflow ?? "study-materials"));
+    }
+    batchIds.current = new Set(batch?.documentIds ?? []);
+    if (!moduleId.current) {
+      setLoaded(true);
+      return;
+    }
+    void documentRepository.listByModule(moduleId.current).then((records) => {
       if (!active) return;
       setDocuments(selectActiveBatch(records).filter((document) => document.format));
       setLoaded(true);
@@ -119,6 +131,7 @@ export function ProcessingScreen() {
   }
 
   const processable = documents;
+  const activeModuleId = processable[0]?.moduleId;
   const completed = processable.filter(
     (document) => document.extractionStatus === "completed",
   ).length;
@@ -136,9 +149,21 @@ export function ProcessingScreen() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeading
-        eyebrow="Step 2 of 3"
-        title="Preparing your materials"
-        description="Text extraction and OCR run entirely on this device. You can cancel without changing the original files."
+        eyebrow={
+          workflow === "existing-reviewer"
+            ? "Import a reviewer · Step 2 of 3"
+            : "Create from study materials · Step 2 of 3"
+        }
+        title={
+          workflow === "existing-reviewer"
+            ? "Reading reviewer structure"
+            : "Preparing your materials"
+        }
+        description={
+          workflow === "existing-reviewer"
+            ? "Text extraction and OCR run locally. Next, Study Bloom will classify the document and map questions to explicit answers."
+            : "Text extraction and OCR run entirely on this device. You can cancel without changing the original files."
+        }
       />
       <Card className="border-0 soft-shadow">
         <CardContent className="p-6 sm:p-8">
@@ -203,7 +228,17 @@ export function ProcessingScreen() {
             ) : null}
             {completed > 0 ? (
               <Button asChild>
-                <Link href={`/modules/${MODULE_ID}`}>Review extracted text</Link>
+                <Link
+                  href={
+                    workflow === "existing-reviewer"
+                      ? `/reviewers/import-preview?moduleId=${activeModuleId}`
+                      : `/modules/${activeModuleId}`
+                  }
+                >
+                  {workflow === "existing-reviewer"
+                    ? "Review detected questions"
+                    : "Review extracted text"}
+                </Link>
               </Button>
             ) : null}
           </div>

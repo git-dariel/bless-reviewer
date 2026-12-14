@@ -1,16 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  BookOpenCheck,
-  CheckCircle2,
-  Pencil,
-  Play,
-  RefreshCw,
-  Sparkles,
-  Trash2,
-} from "lucide-react";
+import { BookOpenCheck, CheckCircle2, Pencil, Play, Trash2 } from "lucide-react";
 import {
   Accordion,
   AccordionContent,
@@ -29,7 +21,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -39,13 +31,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { DemoBadge, PageHeading, StatePanel } from "@/components/study/shared";
-import type { Question } from "@/domain/study";
-import { questionTypeLabel } from "@/fixtures/study-demo";
+import { PageHeading, StatePanel } from "@/components/study/shared";
+import { scoreAttempt } from "@/domain/quiz-engine";
+import { questionTypeLabel, type Question } from "@/domain/study";
 import { useStudyStore } from "@/stores/study-store";
 
 export function ReviewerScreen({ reviewerId }: { reviewerId: string }) {
   const reviewer = useStudyStore((state) => state.reviewerDetails[reviewerId]);
+  const attempts = useStudyStore((state) => state.attempts);
   const loadReviewer = useStudyStore((state) => state.loadReviewer);
   const updateQuestion = useStudyStore((state) => state.updateQuestion);
   const deleteQuestion = useStudyStore((state) => state.deleteQuestion);
@@ -58,6 +51,14 @@ export function ReviewerScreen({ reviewerId }: { reviewerId: string }) {
     if (reviewer) return;
     void loadReviewer(reviewerId).finally(() => setLoading(false));
   }, [loadReviewer, reviewer, reviewerId]);
+
+  const latestAttempt = useMemo(
+    () =>
+      Object.values(attempts)
+        .filter((attempt) => attempt.reviewerId === reviewerId && attempt.status === "completed")
+        .sort((left, right) => right.createdAt.localeCompare(left.createdAt))[0],
+    [attempts, reviewerId],
+  );
 
   function openEdit(question: Question) {
     setEditQuestion(question);
@@ -73,9 +74,9 @@ export function ReviewerScreen({ reviewerId }: { reviewerId: string }) {
   if (!reviewer) {
     return (
       <StatePanel
-        title={loading ? "Loading sample reviewer…" : "Reviewer not found"}
+        title={loading ? "Loading reviewer…" : "Reviewer not found"}
         description={
-          loading ? "Reading from the local database." : "This sample reviewer is unavailable."
+          loading ? "Reading from the local database." : "This reviewer is not in your library."
         }
         action={
           !loading ? (
@@ -88,129 +89,133 @@ export function ReviewerScreen({ reviewerId }: { reviewerId: string }) {
     );
   }
 
+  const hasEssay = reviewer.questions.some((question) => question.type === "essay");
+  const typeCounts = reviewer.questions.reduce<Record<string, number>>((result, question) => {
+    result[question.type] = (result[question.type] ?? 0) + 1;
+    return result;
+  }, {});
+
   return (
-    <div>
+    <div className="mx-auto max-w-5xl">
       <PageHeading
-        eyebrow="Sample reviewer"
+        eyebrow="Reviewer"
         title={reviewer.title}
-        description={`${reviewer.questionCount}-question metadata with ${reviewer.questions.length} fully playable fixture questions for interaction review.`}
-        actions={<DemoBadge />}
+        description={`${reviewer.questions.length} questions from ${reviewer.moduleTitle}.`}
       />
-      <div className="grid gap-6 lg:grid-cols-[1.3fr_.7fr]">
-        <div>
-          <Card className="border-0 soft-shadow">
-            <CardContent className="p-6">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="flex gap-3">
-                  <span className="grid size-12 place-items-center rounded-2xl bg-blush text-pink-ink">
-                    <BookOpenCheck />
-                  </span>
-                  <div>
-                    <h2 className="text-xl font-bold">Ready to practice</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {reviewer.moduleTitle} · {reviewer.questionCount} questions
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" asChild>
-                    <Link href="/reviewers/new">
-                      <Sparkles /> New generation
-                    </Link>
-                  </Button>
-                  <Button asChild>
-                    <Link href={`/quiz/${reviewer.id}`}>
-                      <Play /> Start sample
-                    </Link>
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          <section className="mt-7">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-lg font-bold">Question preview</h2>
-              <Badge variant="secondary">{reviewer.questions.length} interaction fixtures</Badge>
-            </div>
-            {reviewer.questions.length ? (
-              <Accordion>
-                {reviewer.questions.map((question, index) => (
-                  <AccordionItem key={question.id} value={question.id}>
-                    <AccordionTrigger>
-                      <span className="flex items-center gap-3 text-left">
-                        <span className="grid size-8 place-items-center rounded-lg bg-blush text-sm font-bold text-pink-ink">
-                          {index + 1}
-                        </span>
-                        <span>
-                          <span className="block line-clamp-1 font-bold">{question.prompt}</span>
-                          <span className="text-xs font-semibold text-muted-foreground">
-                            {questionTypeLabel[question.type]} · revision {question.revisionId}
-                          </span>
-                        </span>
-                      </span>
-                    </AccordionTrigger>
-                    <AccordionContent>
-                      <p className="pl-11 text-sm leading-6 text-muted-foreground">
-                        {question.explanation}
-                      </p>
-                      <div className="ml-9 mt-2 flex gap-2">
-                        <Button variant="ghost" size="sm" onClick={() => openEdit(question)}>
-                          <Pencil /> Edit prompt
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-error-ink"
-                          onClick={() => setDeleteTarget(question)}
-                        >
-                          <Trash2 /> Delete
-                        </Button>
-                      </div>
-                    </AccordionContent>
-                  </AccordionItem>
+
+      <Card className="border-0 soft-shadow">
+        <CardContent className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-blush text-pink-ink">
+              <BookOpenCheck className="size-5" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="font-heading text-lg font-semibold">Complete question set</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {reviewer.questions.length} saved questions · local to this device
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {Object.entries(typeCounts).map(([type, count]) => (
+                  <Badge key={type} variant="secondary">
+                    {questionTypeLabel[type as Question["type"]]}: {count}
+                  </Badge>
                 ))}
-              </Accordion>
-            ) : (
-              <StatePanel
-                title="No questions remain"
-                description="Generate another sample reviewer or return to the library."
-              />
-            )}
-          </section>
-        </div>
-        <div className="space-y-5">
-          <Card>
-            <CardHeader>
-              <CardTitle>Latest attempt</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center gap-3">
-                <span className="grid size-12 place-items-center rounded-full bg-sage-soft text-success-ink">
-                  <CheckCircle2 />
-                </span>
-                <div>
-                  <p className="text-2xl font-extrabold">84%</p>
-                  <p className="text-sm text-muted-foreground">42 of 50 · 18m 42s</p>
-                </div>
               </div>
-              <Button variant="outline" className="mt-5 w-full" asChild>
-                <Link href="/results/result-42">
-                  <RefreshCw /> View result
+            </div>
+          </div>
+          <div className="shrink-0 text-right">
+            {hasEssay ? (
+              <>
+                <Button disabled title="Essay questions require manual scoring">
+                  <Play /> Start quiz
+                </Button>
+                <p className="mt-2 max-w-64 text-xs leading-5 text-muted-foreground">
+                  Quiz mode is unavailable because this reviewer includes manually scored essays.
+                </p>
+              </>
+            ) : (
+              <Button asChild>
+                <Link href={`/quiz/${reviewer.id}`}>
+                  <Play /> Start quiz
                 </Link>
               </Button>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Snapshot behavior</CardTitle>
-            </CardHeader>
-            <CardContent className="text-sm leading-6 text-muted-foreground">
-              Editing or deleting a current question does not change historical attempts. Each
-              attempt keeps its own immutable question revision.
-            </CardContent>
-          </Card>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {latestAttempt ? (
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-sage-soft px-4 py-3 text-sm text-success-ink">
+          <p className="flex items-center gap-2 font-semibold">
+            <CheckCircle2 className="size-4" /> Latest score:{" "}
+            {scoreAttempt(latestAttempt).percentage}%
+          </p>
+          <Button variant="outline" size="sm" asChild>
+            <Link href={`/results/${latestAttempt.id}`}>View result</Link>
+          </Button>
         </div>
-      </div>
+      ) : null}
+
+      <section className="mt-8">
+        <div className="mb-4 flex items-end justify-between gap-4">
+          <div>
+            <h2 className="font-heading text-xl font-semibold">Questions</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Open a question to review its answer, explanation, and source.
+            </p>
+          </div>
+          <Badge variant="outline">{reviewer.questions.length} total</Badge>
+        </div>
+
+        {reviewer.questions.length ? (
+          <Accordion className="space-y-3">
+            {reviewer.questions.map((question, index) => (
+              <AccordionItem
+                key={question.id}
+                value={question.id}
+                className="rounded-xl border bg-card px-4 data-open:shadow-sm sm:px-5"
+              >
+                <AccordionTrigger className="py-4 hover:no-underline">
+                  <span className="flex min-w-0 items-start gap-3 text-left">
+                    <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-blush text-sm font-semibold text-pink-ink">
+                      {index + 1}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block line-clamp-2 font-semibold leading-6">
+                        {question.prompt}
+                      </span>
+                      <span className="mt-1 block text-xs font-medium text-muted-foreground">
+                        {questionTypeLabel[question.type]}
+                        {question.type === "essay" ? ` · ${question.points} points` : ""}
+                      </span>
+                    </span>
+                  </span>
+                </AccordionTrigger>
+                <AccordionContent className="pb-5 pl-11">
+                  <QuestionDetails question={question} />
+                  <div className="mt-5 flex flex-wrap justify-end gap-2 border-t pt-4">
+                    <Button variant="outline" size="sm" onClick={() => openEdit(question)}>
+                      <Pencil /> Edit prompt
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => setDeleteTarget(question)}
+                    >
+                      <Trash2 /> Delete
+                    </Button>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        ) : (
+          <StatePanel
+            title="No questions remain"
+            description="Import another reviewer or return to the library."
+          />
+        )}
+      </section>
 
       <Dialog
         open={Boolean(editQuestion)}
@@ -267,5 +272,75 @@ export function ReviewerScreen({ reviewerId }: { reviewerId: string }) {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+function QuestionDetails({ question }: { question: Question }) {
+  if (question.type === "essay") {
+    return (
+      <div className="space-y-3 text-sm leading-6">
+        <div className="rounded-xl bg-sage-soft px-4 py-3 text-success-ink">
+          <strong>Suggested answer:</strong> {question.suggestedAnswer ?? "Manual scoring required"}
+        </div>
+        {question.rubric ? (
+          <p>
+            <strong>Rubric:</strong> {question.rubric}
+          </p>
+        ) : null}
+        <SourceNote question={question} />
+      </div>
+    );
+  }
+
+  if (question.type === "matching") {
+    return (
+      <div className="space-y-3 text-sm leading-6">
+        <div className="grid gap-2 sm:grid-cols-2">
+          {question.terms.map((term) => {
+            const definition = question.definitions.find(
+              (item) => item.id === question.correctPairs[term.id],
+            );
+            return (
+              <div key={term.id} className="rounded-lg border px-3 py-2">
+                <strong>{term.label}</strong> — {definition?.label}
+              </div>
+            );
+          })}
+        </div>
+        <p>{question.explanation}</p>
+        <SourceNote question={question} />
+      </div>
+    );
+  }
+
+  const correctIds =
+    question.type === "multi_select" ? question.correctOptionIds : [question.correctOptionId];
+  return (
+    <div className="space-y-3 text-sm leading-6">
+      <div className="grid gap-2 sm:grid-cols-2">
+        {question.options.map((option, index) => (
+          <div
+            key={option.id}
+            className={
+              correctIds.includes(option.id)
+                ? "rounded-lg bg-sage-soft px-3 py-2 text-success-ink"
+                : "rounded-lg border px-3 py-2"
+            }
+          >
+            <strong>{String.fromCharCode(65 + index)}.</strong> {option.label}
+          </div>
+        ))}
+      </div>
+      <p>{question.explanation}</p>
+      <SourceNote question={question} />
+    </div>
+  );
+}
+
+function SourceNote({ question }: { question: Question }) {
+  return (
+    <p className="text-xs text-muted-foreground">
+      Source: {question.source.document} · {question.source.location}
+    </p>
   );
 }

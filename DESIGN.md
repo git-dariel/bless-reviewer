@@ -34,15 +34,16 @@ Phone: bottom navigation Home, Library, History, Settings; safe-area padding; st
 | Import /import | Drop zone + file picker, multi-file queue, formats/limits, remove, import button; touch works without drag |
 | Processing /import/process | File-by-file stages, real progress later; mock progress explicitly demo; cancel/retry |
 | Module /modules/[id] | Source preview, extracted text editing, document list, topic summary, create reviewer |
-| Configure /reviewers/new | 10/20/30/50/100/custom grid; selected 50 blush outline; Mixed default, selectable type cards with sage selected state; difficulty, AI mode, source estimate, pink generate CTA |
-| Generating /reviewers/generating | Calm progress, batch count, cancel, error/retry and partial-reviewer confirmation |
+| Configure /reviewers/new | 10/20/30/50/100/custom grid; Mixed default, selectable type cards with sage selected state; difficulty, deterministic source capacity, pink prepare CTA |
+| Generating /reviewers/generating | Actual analysis/construction progress, cancel, error/retry and partial-reviewer confirmation |
+| Prompt Builder /reviewers/prompt-builder | Reviewer preferences, generated prompt, text/PDF guide downloads, manual external-provider links and upload return path |
 | Reviewer /reviewers/[id] | Title, source, count, types, attempt summary, preview/edit questions, start/retake/new generation |
 | Quiz /quiz/[id] | Focused header, progress bar, question count/type, large prompt, option cards A–D, instant feedback, explanation/source, previous/next |
 | Results /results/[id] | Circular score (e.g. 84%, 42/50), correct/incorrect tiles, type bars, retake and mistakes CTA |
 | Answer review /results/[id]/review | All/Correct/Incorrect filters, expandable answer comparison and source, matching pair feedback |
 | History /history | Attempt rows, dates, score, filter/search, reopen result |
 | Settings /settings | Preferences, offline manager, backup, privacy and storage controls |
-| Offline /settings/offline | Assets/parser/OCR/model status, genuine size and download progress, storage usage, delete model, backup, install guide |
+| Offline /settings/offline | Documents, reviewers, history, parser/OCR resources, storage, backup, obsolete-resource guidance and truthful Phase 07 readiness |
 
 Dynamic routes are conceptual: architecture may choose static offline shell routes with query IDs to ensure unseen local IDs load offline. Keep screen names and navigation consistent.
 

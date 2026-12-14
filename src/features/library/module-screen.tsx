@@ -17,15 +17,16 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { DemoBadge, PageHeading } from "@/components/study/shared";
-import { demoModule } from "@/fixtures/study-demo";
+import { PageHeading, RouteScreenSkeleton, StatePanel } from "@/components/study/shared";
 import type { DocumentEntity } from "@/domain/local-data";
 import { documentProcessingService, documentRepository } from "@/services/local";
 import { useStudyStore } from "@/stores/study-store";
 
 export function ModuleScreen() {
   const params = useParams<{ id: string }>();
-  const moduleId = params.id ?? demoModule.id;
+  const moduleId = params.id ?? "";
+  const initialized = useStudyStore((state) => state.initialized);
+  const reload = useStudyStore((state) => state.reload);
   const moduleRecord = useStudyStore((state) => state.modules.find((item) => item.id === moduleId));
   const [documents, setDocuments] = useState<DocumentEntity[]>([]);
   const [selectedId, setSelectedId] = useState<string>();
@@ -48,6 +49,12 @@ export function ModuleScreen() {
   }
 
   useEffect(() => {
+    if (!initialized || moduleRecord || !moduleId) return;
+    void reload();
+  }, [initialized, moduleId, moduleRecord, reload]);
+
+  useEffect(() => {
+    if (!moduleId) return;
     void documentRepository.listByModule(moduleId).then((records) => {
       setDocuments(records);
       const selected = records.find((document) => document.extractionStatus === "completed");
@@ -107,19 +114,36 @@ export function ModuleScreen() {
     }
   }
 
+  if (!initialized) {
+    return <RouteScreenSkeleton label="Loading module" />;
+  }
+
+  if (!moduleRecord) {
+    return (
+      <StatePanel
+        title="Module not found"
+        description="This module is not in your local library."
+        action={
+          <Button asChild variant="outline">
+            <Link href="/library">Back to library</Link>
+          </Button>
+        }
+      />
+    );
+  }
+
   return (
     <div>
       <PageHeading
-        eyebrow={moduleRecord ? "Module" : "Sample module"}
-        title={moduleRecord?.title ?? demoModule.title}
-        description={moduleRecord?.description ?? demoModule.description}
+        eyebrow="Module"
+        title={moduleRecord.title}
+        description={moduleRecord.description}
         actions={
-          <>
-            <DemoBadge />
-            <Button asChild>
-              <Link href="/reviewers/new">Create reviewer</Link>
-            </Button>
-          </>
+          <Button asChild>
+            <Link href={`/reviewers/new?moduleId=${encodeURIComponent(moduleId)}`}>
+              Create reviewer
+            </Link>
+          </Button>
         }
       />
       <div className="grid gap-6 lg:grid-cols-[1.3fr_.7fr]">
@@ -252,19 +276,20 @@ export function ModuleScreen() {
               <CardTitle>Topic summary</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-wrap gap-2">
-              {(topics.length ? topics : demoModule.topics).map((topic) => (
-                <span
-                  key={topic}
-                  className="rounded-full bg-sage-soft px-3 py-1.5 text-sm font-bold text-success-ink"
-                >
-                  {topic}
-                </span>
-              ))}
-              {!topics.length ? (
+              {topics.length > 0 ? (
+                topics.map((topic) => (
+                  <span
+                    key={topic}
+                    className="rounded-full bg-sage-soft px-3 py-1.5 text-sm font-bold text-success-ink"
+                  >
+                    {topic}
+                  </span>
+                ))
+              ) : (
                 <p className="w-full text-xs text-muted-foreground">
-                  Sample topics remain visible until a document is processed.
+                  Topics will appear here once documents in this module are processed.
                 </p>
-              ) : null}
+              )}
             </CardContent>
           </Card>
         </div>

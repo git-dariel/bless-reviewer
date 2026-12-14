@@ -9,6 +9,7 @@ import {
   normalizeText,
 } from "@/lib/documents/normalize";
 import { validateBatch, validateImportFile } from "@/lib/documents/validation";
+import { reconstructPdfText } from "@/lib/documents/pdf";
 import { DATABASE_VERSION, StudyDatabase } from "@/lib/db/database";
 import { DexieDocumentRepository } from "@/services/local/dexie-document-repository";
 import { DexieStudyRepository } from "@/services/local/dexie-study-repository";
@@ -61,6 +62,15 @@ describe("document import validation", () => {
 });
 
 describe("document normalization and source references", () => {
+  it("reconstructs embedded PDF text into visual lines", () => {
+    const text = reconstructPdfText([
+      { str: "1. A question?", transform: [1, 0, 0, 1, 72, 700] },
+      { str: "A. First", transform: [1, 0, 0, 1, 90, 680] },
+      { str: "B. Second", transform: [1, 0, 0, 1, 90, 660] },
+    ]);
+    expect(text).toBe("1. A question?\nA. First\nB. Second");
+  });
+
   it("cleans text, identifies sections and creates bounded page-aware chunks", () => {
     const cleaned = normalizeText(
       "NETWORK LAYERS\r\nThe trans-\nport layer.\u0000\n\n\nDHCP leases addresses.",

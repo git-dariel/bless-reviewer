@@ -6,18 +6,10 @@ import { Check, RefreshCw, Target, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { DemoBadge, PageHeading } from "@/components/study/shared";
+import { PageHeading, StatePanel } from "@/components/study/shared";
 import { scoreAttempt } from "@/domain/quiz-engine";
-import type { QuestionType } from "@/domain/study";
-import { questionTypeLabel } from "@/fixtures/study-demo";
+import { questionTypeLabel, type QuestionType } from "@/domain/study";
 import { useStudyStore } from "@/stores/study-store";
-
-const sampleBreakdown = [
-  { type: "mcq" as const, value: 85, score: "17/20" },
-  { type: "multi_select" as const, value: 80, score: "8/10" },
-  { type: "matching" as const, value: 90, score: "9/10" },
-  { type: "true_false" as const, value: 80, score: "8/10" },
-];
 
 export function ResultsScreen({ resultId }: { resultId: string }) {
   const attempt = useStudyStore((state) => state.attempts[resultId]);
@@ -26,27 +18,37 @@ export function ResultsScreen({ resultId }: { resultId: string }) {
     if (!attempt) void ensureAttempt(resultId);
   }, [attempt, ensureAttempt, resultId]);
 
-  const isApprovedSample = resultId === "result-42";
-  const score = attempt ? scoreAttempt(attempt) : undefined;
-  const correct = isApprovedSample ? 42 : (score?.correct ?? 0);
-  const total = isApprovedSample ? 50 : (score?.total ?? 0);
-  const percentage = isApprovedSample ? 84 : (score?.percentage ?? 0);
+  if (!attempt) {
+    return (
+      <StatePanel
+        title="Result not found"
+        description="This quiz result is not available in your local history."
+        action={
+          <Button asChild variant="outline">
+            <Link href="/history">Back to history</Link>
+          </Button>
+        }
+      />
+    );
+  }
+
+  const score = scoreAttempt(attempt);
+  const correct = score.correct;
+  const total = score.total;
+  const percentage = score.percentage;
   const incorrect = total - correct;
-  const breakdown = isApprovedSample
-    ? sampleBreakdown
-    : (score?.breakdown.map((item) => ({
-        type: item.type,
-        value: item.percentage,
-        score: `${item.correct}/${item.total}`,
-      })) ?? []);
+  const breakdown = score.breakdown.map((item) => ({
+    type: item.type,
+    value: item.percentage,
+    score: `${item.correct}/${item.total}`,
+  }));
 
   return (
     <div>
       <PageHeading
-        eyebrow={isApprovedSample ? "Sample result" : "Attempt result"}
+        eyebrow="Attempt result"
         title="Nice work — you finished!"
         description="Your answer review turns mistakes into a focused next round."
-        actions={<DemoBadge />}
       />
       <div className="grid gap-6 lg:grid-cols-[.8fr_1.2fr]">
         <Card className="border-0 soft-shadow">

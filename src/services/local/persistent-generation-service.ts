@@ -28,8 +28,8 @@ export class PersistentGenerationService implements GenerationService {
     return job;
   }
 
-  async start(config: ReviewerConfig) {
-    return this.save(await this.delegate.start(config));
+  async start(config: ReviewerConfig, moduleId: string) {
+    return this.save(await this.delegate.start(config, moduleId));
   }
 
   async advance(job: GenerationJob) {

@@ -1,0 +1,13 @@
+Networking services and transport protocols
+
+The Dynamic Host Configuration Protocol (DHCP) automatically leases IP addresses to hosts. A DHCP lease can include the subnet mask, default gateway, and DNS server addresses. This reduces manual configuration and helps avoid duplicate address assignments.
+
+The Domain Name System (DNS) resolves human-readable host names into IP addresses. A recursive resolver queries other DNS servers when it does not already have a valid cached answer. DNS caching reduces repeated lookup latency, but cached records expire according to their time to live.
+
+Transmission Control Protocol (TCP) is connection-oriented. TCP establishes a connection with a three-way handshake, numbers bytes, acknowledges received data, retransmits missing data, and delivers the byte stream to the application in order. These mechanisms provide reliable delivery but add overhead.
+
+User Datagram Protocol (UDP) is connectionless. It sends individual datagrams without a transport-layer handshake, delivery acknowledgement, retransmission, or ordering guarantee. Applications may choose UDP when low latency matters more than built-in reliability.
+
+A router forwards IP packets between different networks. It examines the destination IP address and chooses a next hop using its routing table. A switch primarily forwards Ethernet frames inside a local network using learned MAC addresses.
+
+The OSI model has seven layers. The physical layer transmits bits. The data-link layer handles local frames. The network layer routes packets. The transport layer provides end-to-end transport. The session, presentation, and application layers support application communication.

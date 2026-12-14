@@ -12,7 +12,7 @@ import type {
 } from "@/domain/local-data";
 
 export const DATABASE_NAME = "study-bloom-local";
-export const DATABASE_VERSION = 3;
+export const DATABASE_VERSION = 5;
 
 const versionOneStores = {
   modules: "id,updatedAt",
@@ -42,6 +42,9 @@ const versionThreeStores = {
   ...versionTwoStores,
   documents: "id,moduleId,[moduleId+createdAt],extractionStatus,createdAt,contentHash",
 };
+
+const versionFourStores = { ...versionThreeStores };
+const versionFiveStores = { ...versionFourStores };
 
 export class StudyDatabase extends Dexie {
   modules!: Table<ModuleEntity, string>;
@@ -100,6 +103,78 @@ export class StudyDatabase extends Dexie {
             record.schemaVersion = DATABASE_VERSION;
           });
       });
+    this.version(4)
+      .stores(versionFourStores)
+      .upgrade(async (transaction) => {
+        await transaction
+          .table("jobs")
+          .toCollection()
+          .modify((record: Record<string, unknown>) => {
+            const config = (record.config ?? {}) as Record<string, unknown>;
+            record.schemaVersion = DATABASE_VERSION;
+            record.moduleId = record.moduleId ?? "networking-fundamentals";
+            record.stage = record.stage ?? "Restored local generation job";
+            record.validatedQuestions = record.validatedQuestions ?? [];
+            record.warnings = record.warnings ?? [
+              "This job was restored from an older local schema.",
+            ];
+            record.config = {
+              questionCount: config.questionCount ?? record.targetCount ?? 10,
+              questionTypes: config.questionTypes ?? ["mcq"],
+              difficulty: config.difficulty ?? "mixed",
+            };
+            delete record.consentGranted;
+          });
+        await transaction
+          .table("settings")
+          .where("key")
+          .equals("reviewer-config")
+          .modify((record: Record<string, unknown>) => {
+            const value = (record.value ?? {}) as Record<string, unknown>;
+            record.schemaVersion = DATABASE_VERSION;
+            record.value = {
+              questionCount: value.questionCount ?? 50,
+              questionTypes: value.questionTypes ?? [
+                "mcq",
+                "multi_select",
+                "matching",
+                "true_false",
+              ],
+              difficulty: value.difficulty ?? "mixed",
+            };
+          });
+      });
+    this.version(5)
+      .stores(versionFiveStores)
+      .upgrade(async (transaction) => {
+        const reviewerIds = ["networking-50", "osi-20", "services-10"];
+        const documentIds = ["doc-1", "doc-2"];
+        const attemptIds = ["result-42"];
+        const revisionIds = [
+          "q-dhcp-purpose-r1",
+          "q-transport-features-r1",
+          "q-layer-match-r1",
+          "q-udp-connection-r1",
+          "osi-20-q-dhcp-purpose-r1",
+          "osi-20-q-transport-features-r1",
+          "services-10-q-dhcp-purpose-r1",
+          "services-10-q-transport-features-r1",
+        ];
+        await transaction.table("chunks").where("documentId").anyOf(documentIds).delete();
+        await transaction.table("documents").bulkDelete(documentIds);
+        await transaction.table("answers").where("attemptId").anyOf(attemptIds).delete();
+        await transaction.table("attempts").bulkDelete(attemptIds);
+        await transaction.table("questionRevisions").bulkDelete(revisionIds);
+        await transaction.table("reviewers").bulkDelete(reviewerIds);
+
+        const moduleId = "networking-fundamentals";
+        const [documents, reviewers, jobs] = await Promise.all([
+          transaction.table("documents").where("moduleId").equals(moduleId).count(),
+          transaction.table("reviewers").where("moduleId").equals(moduleId).count(),
+          transaction.table("jobs").where("moduleId").equals(moduleId).count(),
+        ]);
+        if (documents + reviewers + jobs === 0) await transaction.table("modules").delete(moduleId);
+      });
   }
 }
 
@@ -147,4 +222,10 @@ export function toLocalDatabaseError(error: unknown, fallback: string) {
   return new LocalDatabaseError("unknown", fallback, { cause: error });
 }
 
-export { versionOneStores, versionTwoStores, versionThreeStores };
+export {
+  versionOneStores,
+  versionTwoStores,
+  versionThreeStores,
+  versionFourStores,
+  versionFiveStores,
+};

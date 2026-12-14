@@ -7,7 +7,7 @@ Dependency: owner-created Next.js + Tailwind project. All tasks pending. No real
 - [x] P0 Build adaptive shell, sidebar/bottom navigation, safe areas and route transitions; verify four reference viewport sizes.
 - [x] P0 Home: pink import hero, continue 25/50 card, recent scores and offline status; interactive navigation.
 - [x] P0 Library, module preview, import queue and processing UI; mock file validation/progress, edit/rename/remove dialogs and failure states.
-- [x] P0 Configure screen: presets/custom, mixed types default, type cards, difficulty, AI mode, count estimate; invalid input disabled; consent dialog preview.
+- [x] P0 Configure screen: presets/custom, mixed types default, type cards, difficulty, local readiness, count estimate; invalid input disabled.
 - [x] P0 Generation progress, cancel/retry, insufficient content and partial-result dialog, clearly marked mock.
 - [x] P0 Reviewer detail and playable mock quiz for MCQ, multi-select, matching and true/false; locked answer, immediate feedback, correct answer and source, previous/next, exit/resume mock.
 - [x] P0 Results: circular score, count tiles, type breakdown; filtered answer review; working retake shuffle and mistakes practice using fixture IDs.

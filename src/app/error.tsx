@@ -13,7 +13,7 @@ export default function ErrorScreen({
         <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-error-soft text-error-ink">
           <AlertTriangle />
         </span>
-        <h1 className="mt-4 text-2xl font-bold">This sample screen hit a snag</h1>
+        <h1 className="mt-4 text-2xl font-bold">This screen hit a snag</h1>
         <p className="mt-2 text-muted-foreground">
           No study data was changed. Try rendering the screen again.
         </p>

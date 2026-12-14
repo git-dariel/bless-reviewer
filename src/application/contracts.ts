@@ -42,7 +42,6 @@ export interface StudyRepository {
   listAttempts(): Promise<QuizAttempt[]>;
   saveAttempt(attempt: QuizAttempt): Promise<void>;
   deleteAttempt(id: string): Promise<void>;
-  seedIfEmpty(): Promise<void>;
 }
 
 export interface DocumentRepository {
@@ -98,7 +97,7 @@ export interface BackupService {
 }
 
 export interface GenerationService {
-  start(config: ReviewerConfig): Promise<GenerationJob>;
+  start(config: ReviewerConfig, moduleId: string): Promise<GenerationJob>;
   advance(job: GenerationJob): Promise<GenerationJob>;
   fail(job: GenerationJob, message: string): Promise<GenerationJob>;
   cancel(job: GenerationJob): Promise<GenerationJob>;

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 const optionSchema = z.object({ id: z.string().min(1), label: z.string().trim().min(1) });
 const sourceReferenceSchema = z.object({
+  chunkId: z.string().min(1).optional(),
   document: z.string().trim().min(1),
   location: z.string().trim().min(1),
   excerpt: z.string().trim().min(1),
@@ -10,6 +11,7 @@ const sourceReferenceSchema = z.object({
 const baseQuestion = {
   id: z.string().min(1),
   revisionId: z.string().min(1),
+  difficulty: z.enum(["easy", "medium", "hard"]),
   prompt: z.string().trim().min(1),
   explanation: z.string().trim().min(1),
   source: sourceReferenceSchema,
@@ -44,8 +46,22 @@ const matchingSchema = z.object({
   correctPairs: z.record(z.string(), z.string()),
 });
 
+const essaySchema = z.object({
+  ...baseQuestion,
+  type: z.literal("essay"),
+  points: z.number().positive(),
+  suggestedAnswer: z.string().trim().min(1).optional(),
+  rubric: z.string().trim().min(1).optional(),
+});
+
 export const questionSchema = z
-  .discriminatedUnion("type", [mcqSchema, trueFalseSchema, multiSelectSchema, matchingSchema])
+  .discriminatedUnion("type", [
+    mcqSchema,
+    trueFalseSchema,
+    multiSelectSchema,
+    matchingSchema,
+    essaySchema,
+  ])
   .superRefine((question, context) => {
     const ensureUnique = (values: string[], path: string) => {
       if (new Set(values).size !== values.length) {
@@ -73,6 +89,8 @@ export const questionSchema = z
       return;
     }
 
+    if (question.type === "essay") return;
+
     const optionIds = question.options.map((item) => item.id);
     ensureUnique(optionIds, "options");
     const correctIds =
@@ -86,24 +104,12 @@ export const questionSchema = z
     }
   });
 
-export const reviewerConfigSchema = z
-  .object({
-    questionCount: z.number().int().min(1, "Choose at least one question").max(100),
-    questionTypes: z
-      .array(z.enum(["mcq", "multi_select", "matching", "true_false"]))
-      .min(1, "Select at least one question type"),
-    difficulty: z.enum(["mixed", "easy", "medium", "hard"]),
-    mode: z.enum(["smart", "local", "online"]),
-    onlineConsent: z.boolean(),
-  })
-  .superRefine((config, context) => {
-    if (config.mode === "online" && !config.onlineConsent) {
-      context.addIssue({
-        code: "custom",
-        message: "Online generation requires explicit consent for this job",
-        path: ["onlineConsent"],
-      });
-    }
-  });
+export const reviewerConfigSchema = z.object({
+  questionCount: z.number().int().min(1, "Choose at least one question").max(100),
+  questionTypes: z
+    .array(z.enum(["mcq", "multi_select", "matching", "true_false", "essay"]))
+    .min(1, "Select at least one question type"),
+  difficulty: z.enum(["mixed", "easy", "medium", "hard"]),
+});
 
 export const moduleNameSchema = z.string().trim().min(2, "Use at least 2 characters").max(80);

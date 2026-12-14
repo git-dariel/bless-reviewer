@@ -6,10 +6,9 @@ export class LocalCapabilityService implements CapabilityService {
     const storageAvailable = typeof indexedDB !== "undefined";
     return {
       offlinePractice: storageAvailable ? "ready" : "unavailable",
-      offlineGeneration: "unsupported",
+      localGeneration: storageAvailable ? "ready" : "unavailable",
       documentParsing: "not_prepared",
       ocr: "not_prepared",
-      onlineGeneration: "unavailable",
     };
   }
 }

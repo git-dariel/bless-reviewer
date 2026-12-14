@@ -74,6 +74,7 @@ export const demoQuestions: Question[] = [
   {
     id: "q-dhcp-purpose",
     revisionId: "q-dhcp-purpose-r1",
+    difficulty: "easy",
     type: "mcq",
     prompt: "Which service automatically assigns IP configuration to devices joining a network?",
     options: [
@@ -95,6 +96,7 @@ export const demoQuestions: Question[] = [
   {
     id: "q-transport-features",
     revisionId: "q-transport-features-r1",
+    difficulty: "medium",
     type: "multi_select",
     prompt: "Which characteristics belong to TCP? Select all that apply.",
     options: [
@@ -115,6 +117,7 @@ export const demoQuestions: Question[] = [
   {
     id: "q-layer-match",
     revisionId: "q-layer-match-r1",
+    difficulty: "medium",
     type: "matching",
     prompt: "Match each protocol or device to its primary role.",
     terms: [
@@ -140,6 +143,7 @@ export const demoQuestions: Question[] = [
   {
     id: "q-udp-connection",
     revisionId: "q-udp-connection-r1",
+    difficulty: "easy",
     type: "true_false",
     prompt: "True or false: UDP requires a connection handshake before sending application data.",
     options: [
@@ -169,11 +173,14 @@ export const resultReviewItems = demoQuestions.map((question, index) => ({
           ? "All pairs matched"
           : "False",
   correctAnswer:
-    question.type === "matching"
-      ? "DNS → names, Router → networks, TCP → reliable"
-      : question.type === "multi_select"
-        ? "Connection-oriented, reliable, handshake"
-        : (question.options.find((option) => option.id === question.correctOptionId)?.label ?? ""),
+    question.type === "essay"
+      ? (question.suggestedAnswer ?? "Manual review required")
+      : question.type === "matching"
+        ? "DNS → names, Router → networks, TCP → reliable"
+        : question.type === "multi_select"
+          ? "Connection-oriented, reliable, handshake"
+          : (question.options.find((option) => option.id === question.correctOptionId)?.label ??
+            ""),
 }));
 
 export const questionTypeLabel: Record<Question["type"], string> = {
@@ -181,4 +188,5 @@ export const questionTypeLabel: Record<Question["type"], string> = {
   multi_select: "Enumeration",
   matching: "Matching",
   true_false: "True or false",
+  essay: "Essay",
 };

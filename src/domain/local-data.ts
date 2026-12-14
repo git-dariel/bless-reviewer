@@ -118,8 +118,6 @@ export type AnswerEntity = {
 };
 
 export type GenerationJobEntity = GenerationJob & {
-  moduleId?: string;
-  reviewerId?: string;
   errors: string[];
   createdAt: string;
   updatedAt: string;

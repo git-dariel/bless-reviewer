@@ -2,8 +2,17 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { BookOpen, FilePlus2, MoreHorizontal, Pencil, Search, Trash2 } from "lucide-react";
-import { DemoBadge, PageHeading, StatePanel } from "@/components/study/shared";
+import {
+  ArrowRight,
+  BookOpen,
+  FilePlus2,
+  LibraryBig,
+  MoreHorizontal,
+  Pencil,
+  Search,
+  Trash2,
+} from "lucide-react";
+import { PageHeading, StatePanel } from "@/components/study/shared";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -76,15 +85,14 @@ export function LibraryScreen() {
   return (
     <div>
       <PageHeading
-        eyebrow="Your study space"
+        eyebrow="Saved study content"
         title="Library"
-        description="Browse modules and reviewers stored in this browser's local database. Seeded networking content remains labeled as sample data."
+        description="Open a saved reviewer to study, or manage the source modules stored on this device."
         actions={
           <>
-            <DemoBadge />
             <Button asChild>
-              <Link href="/import">
-                <FilePlus2 /> Import
+              <Link href="/">
+                <FilePlus2 /> Create reviewer
               </Link>
             </Button>
           </>
@@ -95,7 +103,7 @@ export function LibraryScreen() {
         <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search sample library"
+          placeholder="Search reviewers and modules"
           aria-label="Search library"
           className="h-11 pl-10"
         />
@@ -108,10 +116,10 @@ export function LibraryScreen() {
           {storeError}
         </p>
       ) : null}
-      <Tabs defaultValue="modules">
+      <Tabs defaultValue="reviewers">
         <TabsList className="mb-5">
-          <TabsTrigger value="modules">Modules</TabsTrigger>
-          <TabsTrigger value="reviewers">Reviewers</TabsTrigger>
+          <TabsTrigger value="reviewers">Reviewers ({allReviewers.length})</TabsTrigger>
+          <TabsTrigger value="modules">Source modules ({modules.length})</TabsTrigger>
         </TabsList>
         <TabsContent value="modules">
           {filteredModules.length ? (
@@ -167,7 +175,7 @@ export function LibraryScreen() {
             </div>
           ) : (
             <StatePanel
-              title={modules.length ? "No sample modules found" : "Your sample library is empty"}
+              title={modules.length ? "No modules found" : "Your library is empty"}
               description={
                 modules.length
                   ? "Try another search."
@@ -180,7 +188,7 @@ export function LibraryScreen() {
                   </Button>
                 ) : (
                   <Button asChild>
-                    <Link href="/import">Import sample material</Link>
+                    <Link href="/import?workflow=study-materials">Import study materials</Link>
                   </Button>
                 )
               }
@@ -189,35 +197,52 @@ export function LibraryScreen() {
         </TabsContent>
         <TabsContent value="reviewers">
           {reviewers.length ? (
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="space-y-3">
               {reviewers.map((item) => (
-                <Link
+                <div
                   key={item.id}
-                  href={`/reviewers/${item.id}`}
-                  className="rounded-2xl border bg-card p-5 transition hover:soft-shadow"
+                  className="flex items-center gap-3 rounded-xl border bg-card p-3 sm:p-4"
                 >
-                  <div className="flex items-center justify-between gap-3">
-                    <h2 className="font-heading font-bold">{item.title}</h2>
-                    {item.latestScore ? (
-                      <span className="rounded-full bg-sage-soft px-3 py-1 text-sm font-bold text-success-ink">
-                        {item.latestScore}%
-                      </span>
-                    ) : null}
+                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-blush text-pink-ink">
+                    <LibraryBig className="size-5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="truncate font-heading font-semibold">{item.title}</h2>
+                    <p className="mt-1 truncate text-sm text-muted-foreground">
+                      {item.questionCount} questions · {item.moduleTitle}
+                    </p>
                   </div>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    {item.questionCount} questions · {item.moduleTitle}
-                  </p>
-                </Link>
+                  {item.latestScore !== undefined ? (
+                    <span className="hidden rounded-full bg-sage-soft px-3 py-1 text-sm font-semibold text-success-ink sm:inline-flex">
+                      {item.latestScore}%
+                    </span>
+                  ) : null}
+                  <Button variant="outline" size="sm" asChild>
+                    <Link href={`/reviewers/${item.id}`}>
+                      Open <ArrowRight />
+                    </Link>
+                  </Button>
+                </div>
               ))}
             </div>
           ) : (
             <StatePanel
-              title="No sample reviewers found"
-              description="Try another search or create a reviewer from a module."
+              title={allReviewers.length ? "No reviewers found" : "No reviewers saved yet"}
+              description={
+                allReviewers.length
+                  ? "Try another search."
+                  : "Create or import a reviewer, then it will appear here."
+              }
               action={
-                <Button variant="outline" onClick={() => setQuery("")}>
-                  Clear search
-                </Button>
+                allReviewers.length ? (
+                  <Button variant="outline" onClick={() => setQuery("")}>
+                    Clear search
+                  </Button>
+                ) : (
+                  <Button asChild>
+                    <Link href="/">Create reviewer</Link>
+                  </Button>
+                )
               }
             />
           )}
@@ -227,7 +252,7 @@ export function LibraryScreen() {
       <Dialog open={Boolean(renameId)} onOpenChange={(open) => !open && setRenameId(undefined)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Rename sample module</DialogTitle>
+            <DialogTitle>Rename module</DialogTitle>
             <DialogDescription>
               This name is saved in the local database on this device.
             </DialogDescription>
@@ -251,7 +276,7 @@ export function LibraryScreen() {
               disabled={!parsedName.success || busy}
               onClick={() => void saveName().catch(() => undefined)}
             >
-              Save sample name
+              Save name
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -263,7 +288,7 @@ export function LibraryScreen() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this sample module?</AlertDialogTitle>
+            <AlertDialogTitle>Delete this module?</AlertDialogTitle>
             <AlertDialogDescription>
               This permanently removes the module, stored documents, reviewers, attempts, answers,
               and related jobs from this browser.
@@ -278,7 +303,7 @@ export function LibraryScreen() {
                 setDeleteId(undefined);
               }}
             >
-              Delete sample module
+              Delete module
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

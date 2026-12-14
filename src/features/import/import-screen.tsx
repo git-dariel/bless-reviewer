@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   Check,
@@ -18,11 +18,10 @@ import { PageHeading } from "@/components/study/shared";
 import type { DocumentFormat } from "@/domain/local-data";
 import { DATABASE_VERSION } from "@/lib/db/database";
 import { toDocumentMessage } from "@/lib/documents/errors";
-import { saveActiveImportBatch } from "@/lib/documents/import-batch";
+import { saveActiveImportBatch, type ReviewerWorkflow } from "@/lib/documents/import-batch";
 import { validateBatch, validateImportFile } from "@/lib/documents/validation";
 import { documentRepository, studyRepository } from "@/services/local";
-
-const MODULE_ID = "networking-fundamentals";
+import { useStudyStore } from "@/stores/study-store";
 
 type QueueFile = {
   id: string;
@@ -35,6 +34,9 @@ type QueueFile = {
 
 export function ImportScreen() {
   const router = useRouter();
+  const requestedWorkflow = useSearchParams().get("workflow");
+  const workflow: ReviewerWorkflow =
+    requestedWorkflow === "existing-reviewer" ? "existing-reviewer" : "study-materials";
   const inputRef = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<QueueFile[]>([]);
   const [busy, setBusy] = useState(false);
@@ -56,8 +58,7 @@ export function ImportScreen() {
       state: "checking" as const,
     }));
     setFiles((current) => [...current, ...queued]);
-    await studyRepository.seedIfEmpty();
-    const existing = await documentRepository.listByModule(MODULE_ID);
+    const existing: never[] = [];
     const hashes = new Set(files.flatMap((item) => (item.contentHash ? [item.contentHash] : [])));
     for (const item of queued) {
       try {
@@ -90,10 +91,24 @@ export function ImportScreen() {
     setError(undefined);
     try {
       const timestamp = new Date().toISOString();
+      const moduleId = crypto.randomUUID();
+      const firstName = selected[0].file.name.replace(/\.[^.]+$/, "").trim();
+      await studyRepository.createModule({
+        id: moduleId,
+        title: firstName || "Study materials",
+        description:
+          workflow === "existing-reviewer"
+            ? "Imported reviewer awaiting question and answer extraction"
+            : `${selected.length} imported study document${selected.length === 1 ? "" : "s"}`,
+        topicCount: 0,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        schemaVersion: DATABASE_VERSION,
+      });
       for (const item of selected) {
         await documentRepository.create({
           id: item.id,
-          moduleId: MODULE_ID,
+          moduleId,
           name: item.file.name,
           mime: item.file.type || "application/octet-stream",
           size: item.file.size,
@@ -108,7 +123,12 @@ export function ImportScreen() {
           schemaVersion: DATABASE_VERSION,
         });
       }
-      saveActiveImportBatch(selected.map((item) => item.id));
+      saveActiveImportBatch({
+        moduleId,
+        documentIds: selected.map((item) => item.id),
+        workflow,
+      });
+      await useStudyStore.getState().reload();
       router.push("/import/process");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "The files could not be stored locally.");
@@ -120,9 +140,21 @@ export function ImportScreen() {
   return (
     <div>
       <PageHeading
-        eyebrow="Step 1 of 3"
-        title="Import study materials"
-        description="Choose one or more files for this module. Extraction and OCR run locally in this browser; files are never uploaded."
+        eyebrow={
+          workflow === "existing-reviewer"
+            ? "Import a reviewer · Step 1 of 3"
+            : "Create from study materials · Step 1 of 3"
+        }
+        title={
+          workflow === "existing-reviewer"
+            ? "Choose your examination or reviewer"
+            : "Import study materials"
+        }
+        description={
+          workflow === "existing-reviewer"
+            ? "Upload an examination, questionnaire, or reviewer. Study Bloom will preserve its wording, detect questions, and map explicit answers for review."
+            : "Choose one or more learning materials. Study Bloom will analyze explicit concepts and relationships locally without a generative model."
+        }
       />
       <Card
         className="border-2 border-dashed border-primary/70 bg-blush/35"
@@ -137,7 +169,11 @@ export function ImportScreen() {
             <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-primary text-primary-foreground">
               <UploadCloud />
             </span>
-            <h2 className="mt-4 text-xl font-bold">Drop files here, or choose from your device</h2>
+            <h2 className="mt-4 text-xl font-bold">
+              {workflow === "existing-reviewer"
+                ? "Drop your reviewer here, or choose from your device"
+                : "Drop learning materials here, or choose from your device"}
+            </h2>
             <p className="mt-2 text-sm text-muted-foreground">
               PDF, DOCX, PNG, JPEG, TXT, or HEIC · 25 MB each · 100 MB per batch
             </p>
