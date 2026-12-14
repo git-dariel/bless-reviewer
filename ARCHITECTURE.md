@@ -18,6 +18,49 @@ flowchart TD
   DB --> Quiz[Quiz and history]
 ```
 
+## Project structure and boundaries
+
+```text
+src/
+├── app/                   # Next.js App Router routes, layouts, loading/error boundaries
+├── components/
+│   ├── ui/                # shadcn/ui primitives
+│   ├── shared/            # Reusable cross-feature UI (app-shell, page-primitives)
+│   └── providers.tsx      # Client-side application providers
+├── features/              # Feature-first screens and feature-specific UI/logic
+│   ├── home/
+│   ├── library/
+│   ├── import/
+│   ├── reviewers/
+│   ├── quiz/
+│   ├── results/
+│   ├── history/
+│   └── settings/
+├── engines/
+│   ├── document/          # File validation, PDF/DOCX/OCR extraction, normalization, worker client
+│   └── reviewer/          # Classification, extraction, analysis, construction, templates, validation
+├── application/           # Repository and service contracts
+├── domain/                # Core domain models, schemas, and quiz scoring engine
+├── services/local/        # Dexie repositories and local browser service implementations
+├── lib/
+│   ├── db/                # Dexie database schema and versioned migrations
+│   ├── backup/            # Versioned backup export/import
+│   └── utils.ts           # Shared className utility
+├── stores/                # Shared client state (Zustand)
+├── workers/               # Web Workers for heavy text processing
+└── fixtures/              # Deterministic test fixtures (isolated to automated tests)
+```
+
+### Component, naming, and import conventions
+- **Server vs. Client Components**: Route files in `src/app/` remain Server Components by default for routing, metadata, and Suspense boundaries. Browser-only APIs (IndexedDB, OCR, workers, Zustand state) live behind `"use client"` boundaries in `src/features/`, `src/components/`, and `src/stores/`.
+- **Feature isolation**: Feature-specific components, hooks, and helpers stay inside their `src/features/<feature>/` directory. `src/components/ui/` holds shadcn/ui primitives; `src/components/shared/` holds genuinely reusable cross-feature components.
+- **Core engine independence**: `src/engines/document/` and `src/engines/reviewer/` must remain independent of React components and presentation-layer concerns. UI components must not manipulate IndexedDB directly; they go through repositories and stores.
+- **Naming**: Use `kebab-case` for files and folders, `PascalCase` for React components and TypeScript types/interfaces, `camelCase` for functions and variables, and `use` prefixes for React hooks.
+- **Imports**: Use `@/` path aliases across module boundaries, relative imports for nearby files, and type-only imports (`import type`) where appropriate. Avoid unnecessary barrel files unless defining a clear public boundary.
+
+## Document processing engine
+`src/engines/document/` owns file validation, PDF extraction, DOCX extraction, OCR, text normalization, chunking, and worker orchestration (`src/workers/document-text.worker.ts`).
+
 ## Reviewer engine
 `src/engines/reviewer/` owns classification, stateful extraction, standardized parsing, educational fact analysis, deterministic construction, validation, format templates, and strategy routing. Confidence values describe weighted rule evidence, not statistical probability. Existing questions retain their wording. Missing or conflicting answers remain unresolved.
 

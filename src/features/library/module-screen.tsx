@@ -17,7 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { PageHeading, RouteScreenSkeleton, StatePanel } from "@/components/study/shared";
+import { PageHeading, RouteScreenSkeleton, StatePanel } from "@/components/shared/page-primitives";
 import type { DocumentEntity } from "@/domain/local-data";
 import { documentProcessingService, documentRepository } from "@/services/local";
 import { useStudyStore } from "@/stores/study-store";

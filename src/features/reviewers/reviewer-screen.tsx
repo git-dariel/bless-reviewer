@@ -31,7 +31,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { PageHeading, StatePanel } from "@/components/study/shared";
+import { PageHeading, StatePanel } from "@/components/shared/page-primitives";
 import { scoreAttempt } from "@/domain/quiz-engine";
 import { questionTypeLabel, type Question } from "@/domain/study";
 import { useStudyStore } from "@/stores/study-store";

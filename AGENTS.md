@@ -18,6 +18,16 @@ Build an iPad-first, responsive, installable Next.js PWA that converts imported 
 - Before handoff run available lint, typecheck, relevant tests and production build; inspect responsive screens and keyboard interactions. Report changed files, dependencies, evidence, remaining tasks and blockers. Do not commit, push or deploy unless requested.
 - Prettier is the canonical code formatter. Run `pnpm format` after code changes and `pnpm format:check` before handoff. Keep formatting changes scoped to files involved in the active task; do not reformat unrelated existing files.
 
+## Permanent architecture and maintenance policies
+- Follow Next.js App Router conventions (`src/app/` for routing, layouts, metadata, and Suspense boundaries; Server Components by default; `"use client"` only where browser APIs or interactivity are required).
+- Prefer feature-based organization (`src/features/`) and meaningful colocation; keep shared UI primitives in `src/components/ui/` and reusable cross-feature components in `src/components/shared/`.
+- Reuse existing implementations before creating new ones; do not create empty directories or unnecessary abstraction layers.
+- Keep core engines (`src/engines/document/`, `src/engines/reviewer/`) and domain logic independent of React presentation components; avoid direct IndexedDB manipulation in UI components.
+- Do not leave obsolete files, dead code, unused imports, or unused dependencies after replacing functionality.
+- Never introduce mock runtime data or reintroduce integrated generative AI / local LLM inference.
+- Preserve genuine user data, database schema versions, storage keys, public URLs, and approved functionality.
+- Keep `ARCHITECTURE.md`, `README.md`, and this file synchronized with structural changes; retain a single primary `AGENTS.md` file.
+
 ## References
 Official docs: https://ui.shadcn.com/docs/installation/next ; https://nextjs.org/docs/app ; https://tailwindcss.com/docs ; https://motion.dev/docs/react ; https://serwist.pages.dev/docs/next . Verify current integration instructions when implementing.
 

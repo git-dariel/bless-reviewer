@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, CheckCircle2, FileSearch, X } from "lucide-react";
-import { PageHeading } from "@/components/study/shared";
+import { PageHeading } from "@/components/shared/page-primitives";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {

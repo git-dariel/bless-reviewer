@@ -6,7 +6,7 @@ import { Check, RefreshCw, Target, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { PageHeading, StatePanel } from "@/components/study/shared";
+import { PageHeading, StatePanel } from "@/components/shared/page-primitives";
 import { scoreAttempt } from "@/domain/quiz-engine";
 import { questionTypeLabel, type QuestionType } from "@/domain/study";
 import { useStudyStore } from "@/stores/study-store";

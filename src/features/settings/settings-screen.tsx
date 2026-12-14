@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, CloudOff, Download, LockKeyhole, Trash2, Upload } from "lucide-react";
-import { PageHeading } from "@/components/study/shared";
+import { PageHeading } from "@/components/shared/page-primitives";
 import {
   AlertDialog,
   AlertDialogAction,

@@ -1,15 +1,15 @@
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { afterEach, describe, expect, it } from "vitest";
 import type { DocumentFormat } from "@/domain/local-data";
-import { DocumentProcessingError } from "@/lib/documents/errors";
+import { DocumentProcessingError } from "@/engines/document/errors";
 import {
   chunkSource,
   detectTopics,
   identifySections,
   normalizeText,
-} from "@/lib/documents/normalize";
-import { validateBatch, validateImportFile } from "@/lib/documents/validation";
-import { reconstructPdfText } from "@/lib/documents/pdf";
+} from "@/engines/document/normalize";
+import { validateBatch, validateImportFile } from "@/engines/document/validation";
+import { reconstructPdfText } from "@/engines/document/pdf";
 import { DATABASE_VERSION, StudyDatabase } from "@/lib/db/database";
 import { DexieDocumentRepository } from "@/services/local/dexie-document-repository";
 import { DexieStudyRepository } from "@/services/local/dexie-study-repository";

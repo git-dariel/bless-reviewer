@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { RouteScreenSkeleton } from "@/components/study/shared";
+import { RouteScreenSkeleton } from "@/components/shared/page-primitives";
 import { ResultsScreen } from "@/features/results/results-screen";
 
 async function Result({ params }: Pick<PageProps<"/results/[id]">, "params">) {

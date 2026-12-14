@@ -4,17 +4,17 @@ import type {
   ProcessingProgress,
 } from "@/application/contracts";
 import type { DocumentEntity } from "@/domain/local-data";
-import { DocumentProcessingError, throwIfAborted, toDocumentMessage } from "@/lib/documents/errors";
+import { DocumentProcessingError, throwIfAborted, toDocumentMessage } from "@/engines/document/errors";
 import {
   normalizeText,
   detectTopics,
   identifySections,
   chunkSource,
   type SourceUnit,
-} from "@/lib/documents/normalize";
-import { decodeHeic, recognizeImage } from "@/lib/documents/ocr";
-import { extractPdf } from "@/lib/documents/pdf";
-import { extractTextInWorker } from "@/lib/documents/text-worker-client";
+} from "@/engines/document/normalize";
+import { decodeHeic, recognizeImage } from "@/engines/document/ocr";
+import { extractPdf } from "@/engines/document/pdf";
+import { extractTextInWorker } from "@/engines/document/text-worker-client";
 import { DATABASE_VERSION } from "@/lib/db/database";
 
 type ProcessorDependencies = {

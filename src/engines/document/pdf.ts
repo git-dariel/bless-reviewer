@@ -1,7 +1,7 @@
-import type { SourceUnit } from "@/lib/documents/normalize";
-import { DOCUMENT_ASSETS } from "@/lib/documents/assets";
-import { DocumentProcessingError, throwIfAborted } from "@/lib/documents/errors";
-import { recognizeImage, type OcrProgress } from "@/lib/documents/ocr";
+import type { SourceUnit } from "@/engines/document/normalize";
+import { DOCUMENT_ASSETS } from "@/engines/document/assets";
+import { DocumentProcessingError, throwIfAborted } from "@/engines/document/errors";
+import { recognizeImage, type OcrProgress } from "@/engines/document/ocr";
 
 export const MAX_PDF_PAGES = 200;
 

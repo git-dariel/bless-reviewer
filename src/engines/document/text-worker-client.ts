@@ -1,5 +1,5 @@
 import type { DocumentFormat } from "@/domain/local-data";
-import { DocumentProcessingError, throwIfAborted } from "@/lib/documents/errors";
+import { DocumentProcessingError, throwIfAborted } from "@/engines/document/errors";
 
 export async function extractTextInWorker(
   blob: Blob,

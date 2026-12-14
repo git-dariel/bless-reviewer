@@ -1,6 +1,6 @@
 import { OEM, createWorker, type Worker } from "tesseract.js";
-import { DOCUMENT_ASSETS } from "@/lib/documents/assets";
-import { DocumentProcessingError, throwIfAborted } from "@/lib/documents/errors";
+import { DOCUMENT_ASSETS } from "@/engines/document/assets";
+import { DocumentProcessingError, throwIfAborted } from "@/engines/document/errors";
 
 export type OcrProgress = (progress: number, status: string) => void;
 

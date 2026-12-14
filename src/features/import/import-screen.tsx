@@ -14,12 +14,12 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { PageHeading } from "@/components/study/shared";
+import { PageHeading } from "@/components/shared/page-primitives";
 import type { DocumentFormat } from "@/domain/local-data";
 import { DATABASE_VERSION } from "@/lib/db/database";
-import { toDocumentMessage } from "@/lib/documents/errors";
-import { saveActiveImportBatch, type ReviewerWorkflow } from "@/lib/documents/import-batch";
-import { validateBatch, validateImportFile } from "@/lib/documents/validation";
+import { toDocumentMessage } from "@/engines/document/errors";
+import { saveActiveImportBatch, type ReviewerWorkflow } from "@/engines/document/import-batch";
+import { validateBatch, validateImportFile } from "@/engines/document/validation";
 import { documentRepository, studyRepository } from "@/services/local";
 import { useStudyStore } from "@/stores/study-store";
 

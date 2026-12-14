@@ -23,7 +23,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { PageHeading } from "@/components/study/shared";
+import { PageHeading } from "@/components/shared/page-primitives";
 import {
   buildExternalPrompt,
   buildTemplateGuide,

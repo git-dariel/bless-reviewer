@@ -6,9 +6,9 @@ import { AlertTriangle, Check, FileText, LoaderCircle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { PageHeading } from "@/components/study/shared";
+import { PageHeading } from "@/components/shared/page-primitives";
 import type { DocumentEntity } from "@/domain/local-data";
-import { readActiveImportBatch } from "@/lib/documents/import-batch";
+import { readActiveImportBatch } from "@/engines/document/import-batch";
 import { documentProcessingService, documentRepository } from "@/services/local";
 
 export function ProcessingScreen() {

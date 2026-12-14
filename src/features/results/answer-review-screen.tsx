@@ -9,7 +9,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PageHeading, StatePanel } from "@/components/study/shared";
+import { PageHeading, StatePanel } from "@/components/shared/page-primitives";
 import { questionTypeLabel, type AnswerSelection, type Question } from "@/domain/study";
 import { useStudyStore } from "@/stores/study-store";
 

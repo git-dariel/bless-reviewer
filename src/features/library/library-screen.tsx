@@ -12,7 +12,7 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
-import { PageHeading, StatePanel } from "@/components/study/shared";
+import { PageHeading, StatePanel } from "@/components/shared/page-primitives";
 import {
   AlertDialog,
   AlertDialogAction,

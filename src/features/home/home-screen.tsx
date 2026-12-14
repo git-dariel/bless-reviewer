@@ -5,7 +5,7 @@ import { ArrowRight, BookOpenCheck, FileCheck2, FileText, Play, WandSparkles } f
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { RouteScreenSkeleton, StatePanel } from "@/components/study/shared";
+import { RouteScreenSkeleton, StatePanel } from "@/components/shared/page-primitives";
 import { useStudyStore } from "@/stores/study-store";
 
 const creationMethods = [

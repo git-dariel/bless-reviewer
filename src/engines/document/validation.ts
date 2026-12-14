@@ -1,5 +1,5 @@
 import type { DocumentEntity, DocumentFormat } from "@/domain/local-data";
-import { DocumentProcessingError, throwIfAborted } from "@/lib/documents/errors";
+import { DocumentProcessingError, throwIfAborted } from "@/engines/document/errors";
 
 export const DEFAULT_FILE_LIMIT = 25 * 1024 * 1024;
 export const DEFAULT_BATCH_LIMIT = 100 * 1024 * 1024;

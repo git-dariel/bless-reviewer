@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Nunito_Sans, Plus_Jakarta_Sans } from "next/font/google";
-import { AppShell } from "@/components/layout/app-shell";
+import { AppShell } from "@/components/shared/app-shell";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 

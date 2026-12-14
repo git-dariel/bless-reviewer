@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { PageHeading, StatePanel } from "@/components/study/shared";
+import { PageHeading, StatePanel } from "@/components/shared/page-primitives";
 import { scoreAttempt } from "@/domain/quiz-engine";
 import { useStudyStore } from "@/stores/study-store";
 

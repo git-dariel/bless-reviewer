@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Archive, Database, FileText, ScanText } from "lucide-react";
-import { PageHeading } from "@/components/study/shared";
+import { PageHeading } from "@/components/shared/page-primitives";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { StorageSnapshot } from "@/domain/local-data";

@@ -24,7 +24,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
-import { StatePanel } from "@/components/study/shared";
+import { StatePanel } from "@/components/shared/page-primitives";
 import {
   questionTypeLabel,
   type AnswerSelection,
