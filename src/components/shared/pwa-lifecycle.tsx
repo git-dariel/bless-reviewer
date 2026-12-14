@@ -65,6 +65,14 @@ export function PwaLifecycle() {
 
     if (!("serviceWorker" in navigator)) {
       setSwState("unsupported");
+    } else if (process.env.NODE_ENV !== "production") {
+      // In development, unregister any existing SW so Next.js Turbopack HMR chunks are never served stale.
+      void navigator.serviceWorker.getRegistrations().then((registrations) => {
+        for (const registration of registrations) {
+          void registration.unregister();
+        }
+      });
+      setSwState("unsupported");
     } else {
       navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
       void navigator.serviceWorker
