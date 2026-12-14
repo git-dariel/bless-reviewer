@@ -19,14 +19,23 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+const SITE_URL = "https://bless-reviewer.vercel.app";
+const SITE_TITLE = "Bless — Your Offline Study Companion";
+const SITE_DESCRIPTION =
+  "Turn your reviewers into interactive quizzes. Study anywhere, at your own pace, even without internet after offline preparation. Free and open source.";
+const OG_IMAGE_URL = `${SITE_URL}/opengraph-image`;
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Bless — Offline Study Companion",
+    default: SITE_TITLE,
     template: "%s · Bless",
   },
-  description:
-    "Your personal offline study companion. Import existing reviewers or prepare custom study prompts locally with Bless.",
+  description: SITE_DESCRIPTION,
   applicationName: "Bless",
+  alternates: {
+    canonical: `${SITE_URL}/`,
+  },
   appleWebApp: {
     capable: true,
     title: "Bless",
@@ -37,11 +46,27 @@ export const metadata: Metadata = {
     apple: "/brand/bless-logo-square.svg",
   },
   openGraph: {
-    title: "Bless — Offline Study Companion",
-    description:
-      "Your personal offline study companion. Import existing reviewers or prepare custom study prompts locally.",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    url: `${SITE_URL}/`,
     siteName: "Bless",
     type: "website",
+    locale: "en_US",
+    images: [
+      {
+        url: OG_IMAGE_URL,
+        width: 1200,
+        height: 630,
+        alt: SITE_TITLE,
+        type: "image/png",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [OG_IMAGE_URL],
   },
 };
 

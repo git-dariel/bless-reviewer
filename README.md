@@ -155,9 +155,10 @@ Bless uses Vercel's native Next.js integration with zero required environment va
 | Output Directory | `.next` (default) |
 | Environment Variables | None required |
 
-### Data Migration Between Origins
+### Post-deploy & data migration notes
 
-IndexedDB and Cache Storage are scoped per browser origin. Study data stored on `localhost` or a Vercel preview URL does not automatically transfer to your production domain. Use **Settings -> Export backup** and **Restore** to migrate reviewers, source documents, and quiz history safely between origins.
+- **Production URL & Social Previews**: Canonical URL is configured as `https://bless-reviewer.vercel.app/` with server-rendered Open Graph / Twitter Card metadata (`src/app/layout.tsx`) and a statically generated 1200×630 PNG preview image (`src/app/opengraph-image.tsx` served at `/opengraph-image`).
+- **Origin-scoped local data**: Study data stored on `localhost` or a Vercel preview URL does not automatically transfer to your production domain. Use **Settings -> Export backup** and **Restore** to migrate reviewers, source documents, and quiz history safely between origins.
 
 ---
 
